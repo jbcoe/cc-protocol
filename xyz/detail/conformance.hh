@@ -357,10 +357,6 @@ consteval std::vector<std::meta::info> protocol_interface_function_infos() {
   std::vector<std::meta::info> result;
   for (std::meta::info member : conformance_candidates_of<Type>) {
     if (is_static_member(member)) continue;
-    if (is_lvalue_reference_qualified(member) ||
-        is_rvalue_reference_qualified(member)) {
-      reject_interface_member("ref-qualified member function", member);
-    }
     std::vector<std::meta::info> params = parameters_of(member);
     if (!params.empty() && is_explicit_object_parameter(params.front())) {
       reject_interface_member("explicit-object member function", member);
