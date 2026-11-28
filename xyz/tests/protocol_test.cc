@@ -468,6 +468,12 @@ TEST(ReflectionProtocolTest, IsNotConstructibleFromLvalueOfMoveOnlyType) {
     Interface() = default;
     Interface(const Interface&) = delete;
     Interface(Interface&&) = default;
+
+    Interface& operator=(const Interface&) = delete;
+    Interface& operator=(Interface&&) = default;
+
+    ~Interface() = default;
+
     int value() const;
   };
 
