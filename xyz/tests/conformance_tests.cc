@@ -646,9 +646,10 @@ struct InterfaceWithNamedMemberFunctionTemplate {
 };
 
 // At namespace scope because a local class cannot declare a static data
-// member.
+// member. `[[maybe_unused]]` because Clang warns about an unused variable with
+// internal linkage.
 struct InterfaceWithReservedStaticDataMember {
-  static const int get_allocator;
+  [[maybe_unused]] static const int get_allocator;
 };
 
 // At namespace scope because a local class cannot declare a member template.
