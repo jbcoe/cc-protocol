@@ -6,7 +6,6 @@ C++26 reflection cannot generate operator overloads so we resort to Python.
 
 import shutil
 import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -281,11 +280,7 @@ def format_cpp(source: str) -> str:
     """Format generated C++ source with clang-format."""
     clang_format = shutil.which("clang-format")
     if clang_format is None:
-        sibling = Path(sys.executable).parent / "clang-format"
-        if sibling.is_file():
-            clang_format = str(sibling)
-    if clang_format is None:
-        raise FileNotFoundError("clang-format not found on PATH or next to Python")
+        raise FileNotFoundError("clang-format not found on PATH")
     completed = subprocess.run(
         [clang_format, f"--assume-filename={OUTPUT_PATH}"],
         input=source,
