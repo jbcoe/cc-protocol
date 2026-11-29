@@ -1,0 +1,329 @@
+# Machine code generated for `protocol` and `proxy`
+
+This compares the x86-64 code GCC generates for `xyz::protocol` and
+`xyz::protocol_view` with the code it generates for `pro::proxy` and
+`pro::proxy_view` from [proxy](https://github.com/ngcpp/proxy) 4.1.0, the
+implementation of P3086.
+
+[protocol_cases.cc](protocol_cases.cc) and [proxy_cases.cc](proxy_cases.cc)
+define the same functions over the same interface and the same conforming
+types from [shapes.h](shapes.h). Both were compiled with GCC trunk
+(17.0.0 20260906) and `-std=c++26 -O2 -DNDEBUG`; `-O3` generates the same code.
+[Compiler Explorer](https://godbolt.org/z/83dh5hGe6) shows both side by side
+with a newer GCC trunk, whose code for `protocol` differs in one register move
+and the order of a few instructions.
+
+## Summary
+
+| Case                                    | Verdict                | Cause                     |
+| --------------------------------------- | ---------------------- | ------------------------- |
+| Call through an owner                   | Same                   |                           |
+| Call through a view passed by value     | Different              | Design                    |
+| Call through a view passed by reference | Same                   |                           |
+| Call with the concrete type visible     | Same                   |                           |
+| `noexcept` members                      | Same                   |                           |
+| Construction                            | Same, plus a zero-fill | Implementation            |
+| Copy and destruction                    | Same                   |                           |
+| Move                                    | Different              | Design                    |
+| Object and table sizes                  | Different              | Design and implementation |
+
+The two libraries dispatch in the same way: the wrapper holds a pointer to a
+static table of function pointers, one table for each conforming type, and each
+entry is a small function that finds the object and calls the member. Where
+the generated code differs, it is because `proxy` moves by copying bytes,
+because `proxy_view` is a `proxy`, and because `protocol` keeps more in its
+table.
+
+## The interface and the types
+
+```c++
+struct Shape {                       // protocol
+  double area() const;
+  void scale(double factor);
+  int sides() const noexcept;
+};
+
+struct Shape : pro::facade_builder   // proxy
+    ::add_convention<MemArea, double() const>
+    ::add_convention<MemScale, void(double factor)>
+    ::add_convention<MemSides, int() const noexcept>
+    ::support_copy<pro::constraint_level::nontrivial>
+    ::build {};
+```
+
+`Circle` is one `double` and defines its members inline; both libraries store
+it inside the wrapper. `Polygon` is six `double`s with members defined in
+another translation unit; both libraries allocate it.
+
+## Call through an owner
+
+The concrete type is hidden: the function takes the wrapper by reference.
+
+```c++
+double owner_area(const Owner& owner) { return owner.area(); }
+```
+
+```asm
+; protocol
+mov  rax, QWORD PTR [rdi]        ; vtable
+add  rdi, 8                      ; address of the storage
+mov  rax, QWORD PTR [rax+8]      ; entry for area
+jmp  rax
+
+; proxy
+mov  rax, QWORD PTR [rdi]        ; table
+jmp  QWORD PTR [rax+16]          ; entry for area
+```
+
+The entry for `Circle::area`, whose body is visible, contains the body:
+
+```asm
+; protocol
+movsd  xmm1, QWORD PTR [rdi]     ; radius, at the start of the storage
+movsd  xmm0, QWORD PTR .LC0[rip]
+mulsd  xmm0, xmm1
+mulsd  xmm0, xmm1
+ret
+
+; proxy
+movsd  xmm1, QWORD PTR [rdi+8]   ; radius, after the table pointer
+movsd  xmm0, QWORD PTR .LC0[rip]
+mulsd  xmm0, xmm1
+mulsd  xmm0, xmm1
+ret
+```
+
+The entry for `Polygon::area`, whose body is hidden, loads the heap pointer
+and tail-calls the member:
+
+```asm
+; protocol
+mov  rdi, QWORD PTR [rdi]
+jmp  Polygon::area() const
+
+; proxy
+mov  rdi, QWORD PTR [rdi+8]
+jmp  Polygon::area() const
+```
+
+**Same.** Each makes two dependent loads and an indirect tail call, and each
+knows from the stored type alone whether the object is inline or allocated, so
+neither branches. `protocol` passes the entry the address of its storage and
+`proxy` passes the address of the whole `proxy`; the `add` is the only trace
+of that.
+
+## Call through a view
+
+```c++
+double view_area(View view) { return view.area(); }
+double view_reference_area(const View& view) { return view.area(); }
+```
+
+Both views are two pointers, passed in two registers.
+
+```asm
+; protocol, by value
+jmp  QWORD PTR [rsi+8]           ; rdi already holds the object's address
+
+; proxy, by value
+sub   rsp, 24
+xchg  rsi, rdi
+mov   QWORD PTR [rsp+8], rdi     ; spill the view
+mov   rdi, rsp
+mov   QWORD PTR [rsp], rsi
+call  QWORD PTR [rsi]            ; pass the entry the view's address
+add   rsp, 24
+ret
+```
+
+```asm
+; protocol, by reference
+mov  rax, QWORD PTR [rdi+8]      ; vtable
+mov  rdx, QWORD PTR [rdi]        ; object
+mov  rax, QWORD PTR [rax+8]
+mov  rdi, rdx
+jmp  rax
+
+; proxy, by reference
+mov  rax, QWORD PTR [rdi]        ; table
+jmp  QWORD PTR [rax]             ; the entry loads the object pointer
+```
+
+**Different by value, the same by reference.** `proxy_view<F>` is
+`proxy<observer_facade<F>>`, so its entries take the address of the `proxy`
+like any other. A view passed in registers has to be written to the stack
+first, and the call cannot be a tail call. `protocol_view` has its own vtable
+whose entries take the object's address, so a view in registers is called with
+one load. The cost is a second vtable and a second set of entries for every
+type a `protocol` stores. By reference each makes three loads.
+
+## Call with the concrete type visible
+
+```c++
+double visible_owner_area(double radius) {
+  Owner owner(Circle{radius});
+  return owner.area();
+}
+double visible_view_area(Circle& circle) {
+  View view(circle);
+  return view.area();
+}
+```
+
+**Same.** In both libraries the call is devirtualised and `Circle::area` is
+inlined. Neither owner is removed: each still stores its table pointer and
+calls its destroy entry, now directly. With `Polygon` the call becomes a
+direct `call Polygon::area() const` in both. Both views disappear completely:
+
+```asm
+; protocol and proxy
+movsd  xmm1, QWORD PTR [rdi]
+movsd  xmm0, QWORD PTR .LC0[rip]
+mulsd  xmm0, xmm1
+mulsd  xmm0, xmm1
+ret
+```
+
+## `noexcept` members
+
+```c++
+double guarded_area(const Owner& owner) { Guard guard; return owner.area(); }
+int guarded_sides(const Owner& owner) { Guard guard; return owner.sides(); }
+```
+
+**Same.** Both carry `noexcept` into the type of the table entry. The call to
+`area` gets a landing pad that destroys `guard` and resumes unwinding; the
+call to `sides` gets none. No entry has unwinding code of its own.
+
+## Construction, copy and destruction
+
+```asm
+; protocol, make_circle
+pxor    xmm1, xmm1
+mov     QWORD PTR [rdi+24], 0
+mov     rax, rdi
+movups  XMMWORD PTR [rdi+8], xmm1    ; zero the buffer
+mov     QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
+movsd   QWORD PTR [rdi+8], xmm0
+ret
+
+; proxy, make_circle
+mov     QWORD PTR [rdi], OFFSET table for Circle
+mov     rax, rdi
+movsd   QWORD PTR [rdi+8], xmm0
+ret
+```
+
+**Same, apart from the zero-fill**, which `construct_in_buffer` in
+`xyz/detail/small_buffer.hh` notes as unnecessary. Constructing a `Polygon`
+is `operator new`, the copy, and two stores in both.
+
+Copy is one indirect call through the table in both, and destruction is one
+indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
+not test: a valueless `protocol` points to a vtable whose entries have
+nothing to copy or destroy.
+
+## Move
+
+```c++
+Owner move(Owner&& owner) { return std::move(owner); }
+```
+
+```asm
+; protocol
+push    rbp
+mov     eax, OFFSET null_owning_vtable<Shape>
+mov     rbp, rdi
+lea     rdx, [rdi+8]
+push    rbx
+mov     rbx, rsi
+movq    xmm0, rax
+lea     rsi, [rsi+8]
+sub     rsp, 8
+mov     rax, QWORD PTR [rbx]
+movups  XMMWORD PTR [rdi], xmm0
+mov     rdi, rbx
+call    QWORD PTR [rax+56]           ; relocate entry for the stored type
+mov     rax, QWORD PTR [rbx]
+mov     QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
+mov     QWORD PTR [rbp+0], rax
+add     rsp, 8
+mov     rax, rbp
+pop     rbx
+pop     rbp
+ret
+
+; proxy
+mov     rax, rdi
+cmp     QWORD PTR [rsi], 0
+je      .empty
+movdqu  xmm0, XMMWORD PTR [rsi+8]    ; copy the stored bytes
+movups  XMMWORD PTR [rdi+8], xmm0
+mov     rdx, QWORD PTR [rsi]
+mov     QWORD PTR [rdi], rdx
+mov     QWORD PTR [rsi], 0
+ret
+.empty:
+mov     QWORD PTR [rdi], 0
+ret
+```
+
+**Different.** A facade states how a `proxy` relocates, and the default is
+trivially: a `proxy` then holds only what can be moved by copying its bytes,
+and `make_proxy` allocates any type that cannot. A move needs no call.
+`protocol` stores in its buffer any type that fits and has a non-throwing
+move constructor, so a move has to run that constructor through the vtable.
+
+## Object and table sizes
+
+|                                   | `protocol` | `proxy` |
+| --------------------------------- | ---------- | ------- |
+| `sizeof` owner                    | 32         | 24      |
+| `sizeof` view                     | 16         | 16      |
+| Table for a stored type, bytes    | 80 + 32    | 40      |
+| Table for a viewed type, bytes    | 32         | 24      |
+| Functions for a stored type       | 10         | 5       |
+| Functions for a viewed type       | 3          | 3       |
+| Code for `Circle`, bytes          | 153        | 96      |
+| Code for `Polygon`, bytes         | 195        | 108     |
+
+**Different.**
+
+- The owner is larger because the buffer of `protocol` is three pointers and
+  the default for a facade is two. A facade can ask for another size.
+- The owning vtable of `protocol` has ten entries: the `type_info` that
+  `target_type` returns, the three members, destroy, copy, move, relocate, the
+  view vtable, and where the object is stored. The table of `proxy` has five:
+  copy, destroy and the three members. A facade has to ask for run-time type
+  information.
+- A `protocol` always emits the view vtable and its entries for a type it
+  stores, because the owning vtable points to it. `proxy` emits them only for
+  a type that is viewed. `Circle` is viewed in these cases and `Polygon` is
+  not, which is part of the difference in code size.
+- `protocol` also emits, once for each interface, the vtables of a valueless
+  `protocol` and their four entries.
+- `proxy` holds a table of one or two entries inside the `proxy` instead of
+  pointing to it, which saves a load on each call. `Shape` has too many
+  entries for that.
+
+## With assertions enabled
+
+Without `-DNDEBUG`, a call through a `protocol` first loads the storage kind
+from the vtable and compares it, and a call through a `proxy` tests the table
+pointer it has already loaded. A call through a `proxy_view` has the same
+test. A call through a `protocol_view` has none (#284).
+
+## Reproducing
+
+`g++` is a GCC with C++26 reflection, as for the rest of the repository.
+
+```bash
+git clone --branch 4.1.0 --depth 1 https://github.com/ngcpp/proxy /tmp/proxy
+cd comparisons/proxy_machine_code
+g++ -std=c++26 -freflection -O2 -DNDEBUG -I../.. -c protocol_cases.cc \
+  -o /tmp/protocol_cases.o
+g++ -std=c++26 -O2 -DNDEBUG -I/tmp/proxy/include -c proxy_cases.cc \
+  -o /tmp/proxy_cases.o
+objdump -d -r -C -M intel --no-show-raw-insn /tmp/protocol_cases.o
+nm -S -C --size-sort /tmp/protocol_cases.o
+```
