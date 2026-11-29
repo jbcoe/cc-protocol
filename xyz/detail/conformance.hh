@@ -102,8 +102,11 @@ consteval bool same_function_with_explicit_object(std::meta::info candidate,
   if (params.empty() || !is_explicit_object_parameter(params.front()))
     return false;
 
-  if (is_const(interface) !=
-      is_const(remove_reference(type_of(params.front()))))
+  const std::meta::info object_param_type = type_of(params.front());
+  if (is_const(interface) != is_const(remove_reference(object_param_type)))
+    return false;
+  if (is_rvalue_reference_qualified(interface) !=
+      is_rvalue_reference_type(object_param_type))
     return false;
 
   return std::ranges::equal(parameters_of(interface),
