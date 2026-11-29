@@ -59,6 +59,12 @@ repos:
   - id: action-validator
 - repo: local
   hooks:
+  - id: generate-operator-thunks
+    name: generate operator thunks
+    entry: uv run python scripts/generate_operator_thunks.py
+    language: system
+    pass_filenames: false
+    files: ^(scripts/generate_operator_thunks\.py|xyz/detail/operator_thunks\.hh)$
   # Runs the same full clang-tidy build as the "Clang Tidy" CI workflow, so
   # local and CI findings match. It is a full build, so it is opt-in (manual
   # stage) rather than run on every commit:
