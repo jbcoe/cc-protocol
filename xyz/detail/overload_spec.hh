@@ -22,7 +22,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 #include <initializer_list>
 #include <meta>
-#include <stdexcept>
 #include <vector>
 
 namespace xyz::detail {
