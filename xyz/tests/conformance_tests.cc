@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <compare>
 #include <cstddef>
+#include <cstdint>
 #include <meta>
 #include <span>
 #include <stdexcept>
@@ -644,6 +645,47 @@ struct InterfaceWithNamedMemberFunctionTemplate {
   void named_template(T);
 };
 
+// At namespace scope because a local class cannot declare a static data
+// member. `[[maybe_unused]]` because Clang warns about an unused variable with
+// internal linkage.
+struct InterfaceWithReservedStaticDataMember {
+  [[maybe_unused]] static const int get_allocator;
+};
+
+// At namespace scope because a local class cannot declare a member template.
+struct InterfaceWithReservedStaticMemberFunctionTemplate {
+  template <typename T>
+  static void swap(T&, T&);
+};
+
+namespace outside {
+
+// NOLINTBEGIN(cppcoreguidelines-use-enum-class): an unscoped enumeration is
+// what's under test.
+enum Enumeration : std::uint8_t { swap };
+
+// NOLINTEND(cppcoreguidelines-use-enum-class)
+
+}  // namespace outside
+
+// The next three are at namespace scope because GCC warns about an unused
+// type alias in a local class.
+struct InterfaceWithReservedTypeAlias {
+  using allocator_type = int;
+  int f() const;
+};
+
+struct InterfaceWithReservedClassNameTypeAlias {
+  using protocol_view = int;
+  int f() const;
+};
+
+// The enumerators of an enumeration declared elsewhere are not members.
+struct InterfaceWithEnumerationAlias {
+  using Kind = outside::Enumeration;
+  int f() const;
+};
+
 TEST(ConformsToTest, ReservedMemberNamesAreRejected) {
   struct SwapInterface {
     void swap(SwapInterface&) noexcept;
@@ -765,9 +807,47 @@ TEST(ConformsToTest, CandidateWithBaseClassIsNotRejected) {
   static_assert(is_protocol_conformant_v<Interface, Candidate>);
 }
 
-TEST(ConformsToTest, StaticInterfaceMemberWithReservedNameIsIgnored) {
-  struct Interface {
-    static void swap(Interface&, Interface&) noexcept;
+// Only a non-static member function would be hidden, but the rule does not
+// depend on the kind of member.
+TEST(ConformsToTest, ReservedNameIsRejectedWhateverTheMemberKind) {
+  struct StaticMemberFunctionInterface {
+    static void swap(StaticMemberFunctionInterface&,
+                     StaticMemberFunctionInterface&) noexcept;
+    int f() const;
+  };
+
+  struct DataMemberInterface {
+    int swap;
+    int f() const;
+  };
+
+  struct NestedClassInterface {
+    struct get_allocator {};
+
+    int f() const;
+  };
+
+  struct ScopedEnumerationInterface {
+    enum class swap : std::uint8_t {};
+    int f() const;
+  };
+
+  // NOLINTBEGIN(cppcoreguidelines-use-enum-class): an unscoped enumeration is
+  // what's under test.
+  struct EnumeratorInterface {
+    enum : std::uint8_t { first, swap };
+
+    int f() const;
+  };
+
+  // NOLINTEND(cppcoreguidelines-use-enum-class)
+
+  struct AnonymousUnionInterface {
+    union {
+      int first;
+      int swap;
+    };
+
     int f() const;
   };
 
@@ -775,7 +855,81 @@ TEST(ConformsToTest, StaticInterfaceMemberWithReservedNameIsIgnored) {
     int f() const { return 0; }
   };
 
-  static_assert(is_protocol_conformant<Interface, Candidate>());
+#ifdef __cpp_constexpr_exceptions
+  static_assert(
+      conformance_check_rejects<StaticMemberFunctionInterface, Candidate>());
+  static_assert(conformance_check_rejects<DataMemberInterface, Candidate>());
+  static_assert(
+      conformance_check_rejects<InterfaceWithReservedTypeAlias, Candidate>());
+  static_assert(conformance_check_rejects<NestedClassInterface, Candidate>());
+  static_assert(
+      conformance_check_rejects<ScopedEnumerationInterface, Candidate>());
+  static_assert(conformance_check_rejects<EnumeratorInterface, Candidate>());
+  static_assert(
+      conformance_check_rejects<AnonymousUnionInterface, Candidate>());
+  static_assert(
+      conformance_check_rejects<InterfaceWithReservedClassNameTypeAlias,
+                                Candidate>());
+  static_assert(conformance_check_rejects<InterfaceWithReservedStaticDataMember,
+                                          Candidate>());
+  static_assert(
+      conformance_check_rejects<
+          InterfaceWithReservedStaticMemberFunctionTemplate, Candidate>());
+  static_assert(
+      conformance_rejection_message_contains<InterfaceWithReservedTypeAlias,
+                                             Candidate>(
+          "reserved member name 'allocator_type'"));
+  static_assert(
+      conformance_rejection_message_contains<EnumeratorInterface, Candidate>(
+          "reserved member name 'swap'"));
+  static_assert(conformance_rejection_message_contains<AnonymousUnionInterface,
+                                                       Candidate>(
+      "reserved member name 'swap'"));
+#endif  // __cpp_constexpr_exceptions
+}
+
+// A reserved name that is not the name of a public member of the interface
+// is not rejected.
+TEST(ConformsToTest, ReservedNameThatIsNotAPublicMemberNameIsNotRejected) {
+  class PrivateMemberInterface {
+    static void swap(PrivateMemberInterface&, PrivateMemberInterface&) noexcept;
+    int get_allocator() const;
+
+   public:
+    int f() const;
+  };
+
+  struct ScopedEnumeratorInterface {
+    enum class Kind : std::uint8_t { swap };
+    int f() const;
+  };
+
+  // A union with a name is not anonymous, so its members are not members of
+  // the interface.
+  struct NamedUnionInterface {
+    union {
+      int swap;
+    } storage;
+
+    int f() const;
+  };
+
+  struct BitFieldInterface {
+    int flag : 1;
+    int : 3;
+    int f() const;
+  };
+
+  struct Candidate {
+    int f() const { return 0; }
+  };
+
+  static_assert(is_protocol_conformant<PrivateMemberInterface, Candidate>());
+  static_assert(is_protocol_conformant<ScopedEnumeratorInterface, Candidate>());
+  static_assert(
+      is_protocol_conformant<InterfaceWithEnumerationAlias, Candidate>());
+  static_assert(is_protocol_conformant<NamedUnionInterface, Candidate>());
+  static_assert(is_protocol_conformant<BitFieldInterface, Candidate>());
 }
 
 // clang-p2996 Workaround: the fork's `members_of` returns private type
