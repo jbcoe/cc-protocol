@@ -287,21 +287,32 @@ move constructor, so a move has to run that constructor through the vtable.
 | Code for `Circle`, bytes          | 100        | 88      |
 | Code for `Polygon`, bytes         | 185        | 106     |
 
-**Different.**
+**Different.** By design:
 
-- The owner is larger because the buffer of `protocol` is three pointers and
-  the default for a facade is two. A facade can ask for another size.
-- The owning vtable of `protocol` has ten entries: the `type_info` that
-  `target_type` returns, the three members, destroy, copy, move, relocate, the
-  view vtable, and where the object is stored. The table of `proxy` has five:
-  copy, destroy and the three members. A facade has to ask for run-time type
-  information.
-- A `protocol` always emits the view vtable and its entries for a type it
-  stores, because the owning vtable points to it. `proxy` emits them only for
-  a type that is viewed. `Circle` is viewed in these cases and `Polygon` is
+- A facade states what a `proxy` supports, and its table holds nothing else.
+  `Shape` asks for copy, so the table has five entries: copy, destroy and the
+  three members. A facade has to ask for run-time type information, and can
+  ask for a buffer of another size than two pointers.
+- `protocol` has nowhere to state how a stored type relocates, so its vtable
+  has entries that run the move constructor of an object in the buffer.
+- A `protocol_view` can be made from any `protocol`, so a `protocol` emits
+  what a view needs for every type it stores. `proxy` emits it only for a
+  type that is viewed. `Circle` is viewed in these cases and `Polygon` is
   not, which is part of the difference in code size.
-- `protocol` also emits, once for each interface, the vtables of a valueless
-  `protocol` and their four entries.
+
+By implementation:
+
+- The buffer of `protocol` is three pointers, which the proposal leaves open.
+  The owner is one pointer larger for it.
+- The owning vtable has ten entries. Besides the three members, destroy and
+  copy, it has separate entries for move and relocate, the `type_info` for
+  `target_type` and `protocol_cast`, which are not in
+  [DRAFT.md](../../DRAFT.md), a pointer to the view vtable, and where the
+  object is stored.
+- What a view needs is a second vtable with entries of its own, which take
+  the address of the object instead of the address of the storage.
+- A valueless `protocol` points to vtables of its own, emitted once for each
+  interface with their four entries. An empty `proxy` holds a null pointer.
 - `proxy` holds a table of one or two entries inside the `proxy` instead of
   pointing to it, which saves a load on each call. `Shape` has too many
   entries for that.
