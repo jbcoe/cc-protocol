@@ -63,6 +63,7 @@ int guarded_sides(const Owner& owner) {
 }
 
 // Construction, copy, move and destruction.
+// NOLINTNEXTLINE(modernize-return-braced-init-list): as make_polygon.
 Owner make_circle(double radius) { return Owner(Circle{radius}); }
 
 Owner make_polygon(const Polygon& polygon) { return Owner(polygon); }

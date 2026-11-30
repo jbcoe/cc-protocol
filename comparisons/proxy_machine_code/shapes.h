@@ -49,7 +49,7 @@ struct Polygon {
 // A local variable with a destructor that the optimiser cannot see.
 struct Guard {
   Guard();
-  ~Guard();
+  ~Guard();  // NOLINT(performance-trivially-destructible)
 };
 
 #endif  // XYZ_PROTOCOL_COMPARISONS_PROXY_MACHINE_CODE_SHAPES_H_

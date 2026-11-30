@@ -30,13 +30,15 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
-#include <new>
+#include <memory>
 #include <utility>
 
 namespace {
 
 constexpr Polygon kPolygon{{1.0, 2.0, 3.0, 4.0, 5.0, 6.0}};
+
+// NOLINTBEGIN(google-readability-avoid-underscore-in-googletest-name): the
+// macro names the suite; the suite's name has no underscore.
 
 TEST(XYZ_PROTOCOL_COMPARISON_TEST_SUITE, OwnerOfACircle) {
   Owner owner = cases::make_circle(2.0);
@@ -99,10 +101,14 @@ TEST(XYZ_PROTOCOL_COMPARISON_TEST_SUITE, MoveKeepsTheValue) {
 
 // A leak checker reports the polygon if `destroy` does not free it.
 TEST(XYZ_PROTOCOL_COMPARISON_TEST_SUITE, Destroy) {
-  alignas(Owner) std::byte storage[sizeof(Owner)];
-  Owner* owner = ::new (storage) Owner(cases::make_polygon(kPolygon));
+  std::allocator<Owner> allocator;
+  Owner* owner = allocator.allocate(1);
+  std::construct_at(owner, cases::make_polygon(kPolygon));
   EXPECT_DOUBLE_EQ(cases::owner_area(*owner), 21.0);
   cases::destroy(*owner);
+  allocator.deallocate(owner, 1);
 }
+
+// NOLINTEND(google-readability-avoid-underscore-in-googletest-name)
 
 }  // namespace
