@@ -29,8 +29,9 @@ target_compile_definitions(proxy_cases_test
 # type on the command line, so every build type gives the same listing.
 # Coverage counters would be part of the code, and an object compiled for
 # link-time optimisation has no code to disassemble. The flags after -DNDEBUG
-# turn off the hardening that a distribution's GCC enables by default, so that
-# it generates the code that a GCC built from source does.
+# undo what a distribution's GCC changes by default, so that it generates the
+# code that a GCC built from source does: Ubuntu's enables hardening, and the
+# one on its x86-64-v3 variant, which GitHub's runners use, targets AVX2.
 find_package(Python3 COMPONENTS Interpreter)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
    AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
@@ -40,7 +41,9 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
    AND CMAKE_OBJDUMP
    AND CMAKE_NM)
   set(machine_code_flags -O2 -DNDEBUG)
-  set(machine_code_no_hardening_flags
+  set(machine_code_upstream_default_flags
+      -march=x86-64
+      -mtune=generic
       -fno-pie
       -fcf-protection=none
       -fno-stack-protector
@@ -52,13 +55,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
   target_link_libraries(protocol_cases_optimised PRIVATE xyz_protocol::protocol)
   target_compile_options(
       protocol_cases_optimised PRIVATE ${machine_code_flags}
-                                       ${machine_code_no_hardening_flags})
+                                       ${machine_code_upstream_default_flags})
 
   add_library(proxy_cases_optimised OBJECT proxy_cases.cc)
   target_link_libraries(proxy_cases_optimised PRIVATE proxy)
   target_compile_options(
       proxy_cases_optimised PRIVATE ${machine_code_flags}
-                                    ${machine_code_no_hardening_flags})
+                                    ${machine_code_upstream_default_flags})
   set_target_properties(
       protocol_cases_optimised proxy_cases_optimised
       PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
