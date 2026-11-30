@@ -15,7 +15,7 @@ size of every symbol, as GCC 16 from Ubuntu 26.04 generates them with
 `-std=c++26 -O2 -DNDEBUG -march=x86-64-v3`, the level of x86-64 that has AVX2.
 GCC trunk (17.0.0 20260906) generates the same code, and `-O3` changes only
 the order of a few instructions. The excerpts below follow that listing.
-[Compiler Explorer](https://godbolt.org/z/Gds5Y5xan) shows both side by side
+[Compiler Explorer](https://godbolt.org/z/vbW6GPaEe) shows both side by side
 with a newer GCC trunk, whose code for `protocol` differs in one register move
 and the order of a few instructions.
 
@@ -28,7 +28,7 @@ and the order of a few instructions.
 | Call through a view passed by reference | Same                   |                           |
 | Call with the concrete type visible     | Same                   |                           |
 | `noexcept` members                      | Same                   |                           |
-| Construction                            | Same, plus a zero-fill | Implementation            |
+| Construction                            | Same                   |                           |
 | Copy and destruction                    | Same                   |                           |
 | Move                                    | Different              | Design                    |
 | Object and table sizes                  | Different              | Design and implementation |
@@ -202,24 +202,21 @@ call to `sides` gets none. No entry has unwinding code of its own.
 
 ```asm
 ; protocol, make_circle
-vpxor    xmm1, xmm1, xmm1
-mov      QWORD PTR [rdi+24], 0
-mov      rax, rdi
-vmovdqu  XMMWORD PTR [rdi+8], xmm1   ; zero the buffer
-mov      QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
-vmovsd   QWORD PTR [rdi+8], xmm0
+mov     QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
+mov     rax, rdi
+vmovsd  QWORD PTR [rdi+8], xmm0
 ret
 
 ; proxy, make_circle
-mov      QWORD PTR [rdi], OFFSET table for Circle
-mov      rax, rdi
-vmovsd   QWORD PTR [rdi+8], xmm0
+mov     QWORD PTR [rdi], OFFSET table for Circle
+mov     rax, rdi
+vmovsd  QWORD PTR [rdi+8], xmm0
 ret
 ```
 
-**Same, apart from the zero-fill**, which `construct_in_buffer` in
-`xyz/detail/small_buffer.hh` notes as unnecessary. Constructing a `Polygon`
-is `operator new`, the copy, and two stores in both.
+**Same.** Each stores the table pointer and the radius. Constructing a
+`Polygon` is `operator new`, the copy, and two stores in both; `protocol` also
+stores a null pointer before it allocates.
 
 Copy is one indirect call through the table in both, and destruction is one
 indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
@@ -287,7 +284,7 @@ move constructor, so a move has to run that constructor through the vtable.
 | Table for a viewed type, bytes    | 32         | 24      |
 | Functions for a stored type       | 10         | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 148        | 88      |
+| Code for `Circle`, bytes          | 100        | 88      |
 | Code for `Polygon`, bytes         | 185        | 106     |
 
 **Different.**
