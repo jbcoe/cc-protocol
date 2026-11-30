@@ -225,10 +225,16 @@ struct small_buffer_operations {
                                   small_buffer_storage& destination,
                                   Args&&... args) {
     // Start the array's lifetime, making it the active member, so that it
-    // provides storage for the `T`. This zero-fills the buffer
-    // unnecessarily, however using `::new` causes GCC to warn with
-    // -Wmaybe-uninitialized.
-    std::construct_at(&destination.buffer_);
+    // provides storage for the `T`. The array is default-initialized:
+    // `std::construct_at` would value-initialize it and so zero-fill it.
+    ::new (static_cast<void*>(&destination.buffer_))
+        std::array<std::byte, small_buffer_size>;
+    if constexpr (std::is_empty_v<T>) {
+      // Constructing an empty `T` writes nothing. GCC warns with
+      // -Wmaybe-uninitialized when a vtable entry is then passed a pointer to
+      // const to the storage, so write the byte the `T` occupies.
+      destination.buffer_.front() = std::byte{};
+    }
     rebound_allocator rebound{alloc};
     rebound_traits::construct(rebound,
                               reinterpret_cast<T*>(destination.buffer_.data()),
