@@ -8,8 +8,12 @@ implementation of P3086.
 [protocol_cases.cc](protocol_cases.cc) and [proxy_cases.cc](proxy_cases.cc)
 define the same functions over the same interface and the same conforming
 types from [shapes.h](shapes.h). Both builds compile them and run
-[cases_test.cc](cases_test.cc) against each. Both were compiled with GCC trunk
-(17.0.0 20260906) and `-std=c++26 -O2 -DNDEBUG`; `-O3` generates the same code.
+[cases_test.cc](cases_test.cc) against each.
+
+[machine_code.md](machine_code.md) lists the code of every function and the
+size of every symbol, as GCC 16 from Ubuntu 26.04 generates them with
+`-std=c++26 -O2 -DNDEBUG`. GCC trunk (17.0.0 20260906) generates the same code,
+and so does `-O3`. The excerpts below follow that listing.
 [Compiler Explorer](https://godbolt.org/z/83dh5hGe6) shows both side by side
 with a newer GCC trunk, whose code for `protocol` differs in one register move
 and the order of a few instructions.
@@ -317,12 +321,25 @@ test. A call through a `protocol_view` has none (#284).
 ## Reproducing
 
 The CMake build compiles the two files with `-O2 -DNDEBUG`, whatever the build
-type, and writes the disassembly of every function and the size of every
-symbol to `comparisons/proxy_machine_code/machine_code.md` in the build
-directory. It does so on x86-64 Linux with GCC.
+type, and writes the listing to
+`comparisons/proxy_machine_code/machine_code.md` in the build directory. It
+does so on x86-64 Linux with GCC.
 
 ```bash
 ./scripts/cmake.sh build
+```
+
+The "Machine code listing" workflow does the same with GCC 16 from Ubuntu
+26.04 and fails when the result differs from [machine_code.md](machine_code.md).
+It is not a required status check. When the generated code changes, replace
+the checked-in listing and update the text above where it describes that
+code. A failed run uploads its listing as an artifact; on Ubuntu 26.04 with
+`g++-16` installed, this writes the same file:
+
+```bash
+CXX=g++-16 CC=gcc-16 ./scripts/cmake.sh build -B machine-code-listing
+cp build/machine-code-listing/comparisons/proxy_machine_code/machine_code.md \
+  comparisons/proxy_machine_code/
 ```
 
 `MODULE.bazel` and `CMakeLists.txt` pin the version of proxy.

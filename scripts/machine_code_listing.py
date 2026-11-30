@@ -18,7 +18,13 @@ from pathlib import Path
 LIBRARIES = ("protocol", "proxy")
 
 # `0000000000000000 <cases::owner_area(Owner const&)>:`
-_FUNCTION_HEADER = re.compile(r"^[0-9a-f]+ <(?P<name>.+)>:$")
+_FUNCTION_HEADER = re.compile(r"^(?P<address>[0-9a-f]+) <(?P<name>.+)>:$")
+# `   b:<tab>jmp    rax`
+_INSTRUCTION = re.compile(r"^\s*(?P<address>[0-9a-f]+):\t(?P<text>.*)$")
+# `<tabs>272: R_X86_64_32<tab>xyz::detail::null_owning_vtable<Shape>`
+_RELOCATION = re.compile(r"^\s*(?P<address>[0-9a-f]+): (?P<text>R_\S+\s.*)$")
+# The address in `je     290 <cases::move(Owner&&)+0x20>`
+_BRANCH_ADDRESS = re.compile(r"\b[0-9a-f]+ (?=<.+>$)")
 # `0000000000000000 0000000000000012 T cases::owner_area(Owner const&)`
 _SIZED_SYMBOL = re.compile(r"^[0-9a-f]+ (?P<size>[0-9a-f]+) (?P<kind>\S) (?P<name>.+)$")
 _CASE_NAME = re.compile(r"^cases::(?P<case>\w+)\(")
@@ -45,9 +51,15 @@ class Symbol:
 
 
 def parse_disassembly(disassembly: str) -> list[Function]:
-    """Split the output of `objdump -d` into functions, in section order."""
+    """
+    Split the output of `objdump -d` into functions, in section order.
+
+    Addresses become offsets from the start of the function, so a change to
+    one function leaves the listing of every other function as it was.
+    """
     functions: list[Function] = []
     name: str | None = None
+    start = 0
     instructions: list[str] = []
 
     def finish_function() -> None:
@@ -58,12 +70,23 @@ def parse_disassembly(disassembly: str) -> list[Function]:
 
     for line in disassembly.splitlines():
         header = _FUNCTION_HEADER.match(line)
+        instruction = _INSTRUCTION.match(line)
+        relocation = _RELOCATION.match(line)
         if header:
             finish_function()
             name = header["name"]
+            start = int(header["address"], 16)
             instructions = []
-        elif name is not None and line.startswith((" ", "\t")):
-            instructions.append(line.expandtabs().rstrip())
+        elif name is None:
+            continue
+        elif instruction:
+            offset = int(instruction["address"], 16) - start
+            text = _BRANCH_ADDRESS.sub("", instruction["text"].expandtabs())
+            instructions.append(f"{offset:4x}:   {text}".rstrip())
+        elif relocation:
+            offset = int(relocation["address"], 16) - start
+            text = " ".join(relocation["text"].split())
+            instructions.append(f"{'':8}{offset:x}: {text}")
     finish_function()
     return functions
 

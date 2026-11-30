@@ -88,6 +88,16 @@ a change-detection job makes the build and sanitizer jobs skip their steps,
 so they pass without building. The sanitizer jobs build with Bazel
 (`./scripts/bazel.sh --asan --ubsan` and `./scripts/bazel.sh --tsan`).
 
+### Machine Code Listing
+
+The "Machine code listing" workflow regenerates
+`comparisons/proxy_machine_code/machine_code.md` and fails when it differs from
+the checked-in file. It runs on pull requests that touch the library headers,
+the comparison, or the script that writes the listing; it is not a required
+status check. The
+[README of the comparison](comparisons/proxy_machine_code/README.md#reproducing)
+describes how to update the listing.
+
 ### Static Analysis
 
 The "Clang Tidy" workflow runs clang-tidy on every translation unit and fails
