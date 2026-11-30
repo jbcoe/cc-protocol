@@ -12,9 +12,10 @@ types from [shapes.h](shapes.h). Both builds compile them and run
 
 [machine_code.md](machine_code.md) lists the code of every function and the
 size of every symbol, as GCC 16 from Ubuntu 26.04 generates them with
-`-std=c++26 -O2 -DNDEBUG`. GCC trunk (17.0.0 20260906) generates the same code,
-and so does `-O3`. The excerpts below follow that listing.
-[Compiler Explorer](https://godbolt.org/z/83dh5hGe6) shows both side by side
+`-std=c++26 -O2 -DNDEBUG -march=x86-64-v3`, the level of x86-64 that has AVX2.
+GCC trunk (17.0.0 20260906) generates the same code, and `-O3` changes only
+the order of a few instructions. The excerpts below follow that listing.
+[Compiler Explorer](https://godbolt.org/z/aob3ezT9P) shows both side by side
 with a newer GCC trunk, whose code for `protocol` differs in one register move
 and the order of a few instructions.
 
@@ -84,17 +85,15 @@ The entry for `Circle::area`, whose body is visible, contains the body:
 
 ```asm
 ; protocol
-movsd  xmm1, QWORD PTR [rdi]     ; radius, at the start of the storage
-movsd  xmm0, QWORD PTR .LC0[rip]
-mulsd  xmm0, xmm1
-mulsd  xmm0, xmm1
+vmovsd  xmm1, QWORD PTR [rdi]    ; radius, at the start of the storage
+vmulsd  xmm0, xmm1, QWORD PTR .LC0[rip]
+vmulsd  xmm0, xmm0, xmm1
 ret
 
 ; proxy
-movsd  xmm1, QWORD PTR [rdi+8]   ; radius, after the table pointer
-movsd  xmm0, QWORD PTR .LC0[rip]
-mulsd  xmm0, xmm1
-mulsd  xmm0, xmm1
+vmovsd  xmm1, QWORD PTR [rdi+8]  ; radius, after the table pointer
+vmulsd  xmm0, xmm1, QWORD PTR .LC0[rip]
+vmulsd  xmm0, xmm0, xmm1
 ret
 ```
 
@@ -182,10 +181,9 @@ direct `call Polygon::area() const` in both. Both views disappear completely:
 
 ```asm
 ; protocol and proxy
-movsd  xmm1, QWORD PTR [rdi]
-movsd  xmm0, QWORD PTR .LC0[rip]
-mulsd  xmm0, xmm1
-mulsd  xmm0, xmm1
+vmovsd  xmm1, QWORD PTR [rdi]
+vmulsd  xmm0, xmm1, QWORD PTR .LC0[rip]
+vmulsd  xmm0, xmm0, xmm1
 ret
 ```
 
@@ -204,18 +202,18 @@ call to `sides` gets none. No entry has unwinding code of its own.
 
 ```asm
 ; protocol, make_circle
-pxor    xmm1, xmm1
-mov     QWORD PTR [rdi+24], 0
-mov     rax, rdi
-movups  XMMWORD PTR [rdi+8], xmm1    ; zero the buffer
-mov     QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
-movsd   QWORD PTR [rdi+8], xmm0
+vpxor    xmm1, xmm1, xmm1
+mov      QWORD PTR [rdi+24], 0
+mov      rax, rdi
+vmovdqu  XMMWORD PTR [rdi+8], xmm1   ; zero the buffer
+mov      QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
+vmovsd   QWORD PTR [rdi+8], xmm0
 ret
 
 ; proxy, make_circle
-mov     QWORD PTR [rdi], OFFSET table for Circle
-mov     rax, rdi
-movsd   QWORD PTR [rdi+8], xmm0
+mov      QWORD PTR [rdi], OFFSET table for Circle
+mov      rax, rdi
+vmovsd   QWORD PTR [rdi+8], xmm0
 ret
 ```
 
@@ -236,40 +234,40 @@ Owner move(Owner&& owner) { return std::move(owner); }
 
 ```asm
 ; protocol
-push    rbp
-mov     eax, OFFSET null_owning_vtable<Shape>
-mov     rbp, rdi
-lea     rdx, [rdi+8]
-push    rbx
-mov     rbx, rsi
-movq    xmm0, rax
-lea     rsi, [rsi+8]
-sub     rsp, 8
-mov     rax, QWORD PTR [rbx]
-movups  XMMWORD PTR [rdi], xmm0
-mov     rdi, rbx
-call    QWORD PTR [rax+56]           ; relocate entry for the stored type
-mov     rax, QWORD PTR [rbx]
-mov     QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
-mov     QWORD PTR [rbp+0], rax
-add     rsp, 8
-mov     rax, rbp
-pop     rbx
-pop     rbp
+push     rbp
+mov      eax, OFFSET null_owning_vtable<Shape>
+mov      rbp, rdi
+lea      rdx, [rdi+8]
+push     rbx
+mov      rbx, rsi
+vmovq    xmm0, rax
+lea      rsi, [rsi+8]
+sub      rsp, 8
+mov      rax, QWORD PTR [rbx]
+vmovdqu  XMMWORD PTR [rdi], xmm0
+mov      rdi, rbx
+call     QWORD PTR [rax+56]          ; relocate entry for the stored type
+mov      rax, QWORD PTR [rbx]
+mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
+mov      QWORD PTR [rbp+0], rax
+add      rsp, 8
+mov      rax, rbp
+pop      rbx
+pop      rbp
 ret
 
 ; proxy
-mov     rax, rdi
-cmp     QWORD PTR [rsi], 0
-je      .empty
-movdqu  xmm0, XMMWORD PTR [rsi+8]    ; copy the stored bytes
-movups  XMMWORD PTR [rdi+8], xmm0
-mov     rdx, QWORD PTR [rsi]
-mov     QWORD PTR [rdi], rdx
-mov     QWORD PTR [rsi], 0
+mov      rax, rdi
+cmp      QWORD PTR [rsi], 0
+je       .empty
+vmovdqu  xmm0, XMMWORD PTR [rsi+8]   ; copy the stored bytes
+vmovdqu  XMMWORD PTR [rdi+8], xmm0
+mov      rdx, QWORD PTR [rsi]
+mov      QWORD PTR [rdi], rdx
+mov      QWORD PTR [rsi], 0
 ret
 .empty:
-mov     QWORD PTR [rdi], 0
+mov      QWORD PTR [rdi], 0
 ret
 ```
 
@@ -289,8 +287,8 @@ move constructor, so a move has to run that constructor through the vtable.
 | Table for a viewed type, bytes    | 32         | 24      |
 | Functions for a stored type       | 10         | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 153        | 96      |
-| Code for `Polygon`, bytes         | 195        | 108     |
+| Code for `Circle`, bytes          | 148        | 88      |
+| Code for `Polygon`, bytes         | 185        | 106     |
 
 **Different.**
 
@@ -320,8 +318,8 @@ test. A call through a `protocol_view` has none (#284).
 
 ## Reproducing
 
-The CMake build compiles the two files with `-O2 -DNDEBUG`, whatever the build
-type, and writes the listing to
+The CMake build compiles the two files with `-O2 -DNDEBUG -march=x86-64-v3`,
+whatever the build type, and writes the listing to
 `comparisons/proxy_machine_code/machine_code.md` in the build directory. It
 does so on x86-64 Linux with GCC.
 
