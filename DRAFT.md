@@ -405,20 +405,23 @@ C++26.
 
 The member functions generated from `I` share a scope with the members
 `protocol` declares itself: `allocator_type`, `get_allocator` and `swap`. An
-interface with a non-static member function of one of these names is
-ill-formed. If it were allowed, the member of `protocol` would hide the
-generated one without a diagnostic, and `protocol<I>` would differ from
-`protocol_view<I>`, which declares no named members and would still expose the
-function from `I`.
+interface with a public member of one of these names is ill-formed, whatever
+kind of member it is. If a non-static member function of that name were
+allowed, the member of `protocol` would hide the generated one without a
+diagnostic, and `protocol<I>` would differ from `protocol_view<I>`, which
+declares no named members and would still expose the function from `I`. A
+static member function, a data member or a nested type hides nothing, as only
+non-static member functions are forwarded; it is ill-formed too so that the
+rule does not depend on which members are forwarded.
 
 `get_allocator` and `swap` are members for consistency with `polymorphic` and
 the containers. An operation that need not be a member, such as
 `valueless_after_move`, is a hidden friend so that it reserves no name.
 
-An interface member function named `protocol` or `protocol_view` is also
-ill-formed: the class's own name is found in its scope, so it would hide the
-generated member. Names an implementation uses internally are reserved
-identifiers and cannot collide with an interface.
+A public interface member named `protocol` or `protocol_view` is also
+ill-formed: the class's own name is found in its scope, so it would hide a
+generated member of that name. Names an implementation uses internally are
+reserved identifiers and cannot collide with an interface.
 
 ### Function-like examples
 

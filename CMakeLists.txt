@@ -176,6 +176,16 @@ if(XYZ_PROTOCOL_IS_NOT_SUBPROJECT)
         CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
 
+    # Only for comparisons/proxy_machine_code. proxy is header-only:
+    # SOURCE_SUBDIR names a directory with no CMakeLists.txt, which keeps
+    # proxy's own build and install rules out of this project.
+    FetchContent_Declare(
+      proxy
+      GIT_REPOSITORY https://github.com/ngcpp/proxy.git
+      GIT_TAG 4.1.0
+      SOURCE_SUBDIR include)
+    FetchContent_MakeAvailable(proxy)
+
     enable_testing()
 
     xyz_add_test(
@@ -198,6 +208,7 @@ if(XYZ_PROTOCOL_IS_NOT_SUBPROJECT)
       xyz/tests/vtable_tests.cc)
 
     add_subdirectory(xyz/tutorials)
+    add_subdirectory(comparisons/proxy_machine_code)
   endif(${BUILD_TESTING})
 
   install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.txt"

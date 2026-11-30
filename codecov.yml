@@ -8,6 +8,7 @@ ignore:
   - "xyz/tests/**"
   - "xyz/testing/**"
   - "xyz/tutorials/**"
+  - "comparisons/**"
 
 coverage:
   status:

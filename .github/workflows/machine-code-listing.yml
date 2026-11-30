@@ -1,0 +1,90 @@
+name: Machine code listing
+
+# Regenerates comparisons/proxy_machine_code/machine_code.md and fails when it
+# differs from the checked-in file, so a change to the code that protocol or
+# proxy generates is visible in the pull request that causes it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/machine-code-listing.yml" # This file
+      - "CMakeLists.txt"
+      - "comparisons/proxy_machine_code/*"
+      - "scripts/machine_code_listing.py"
+      - "xyz/detail/*.hh"
+      - "xyz/protocol.hh"
+  # This job is not a required status check, so a `paths:` filter here is
+  # safe: a pull request that touches nothing relevant simply gets no check
+  # rather than an eternally pending one.
+  pull_request:
+    paths:
+      # Keep in sync with the `push.paths` list above.
+      - ".github/workflows/machine-code-listing.yml" # This file
+      - "CMakeLists.txt"
+      - "comparisons/proxy_machine_code/*"
+      - "scripts/machine_code_listing.py"
+      - "xyz/detail/*.hh"
+      - "xyz/protocol.hh"
+  workflow_dispatch:
+
+# One group per PR, or per ref for pushes. A new push to a PR cancels the runs
+# for its previous head; main runs only queue.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_FROZEN: 1
+  CHECKED_IN_LISTING: comparisons/proxy_machine_code/machine_code.md
+  GENERATED_LISTING: build/machine-code-listing/comparisons/proxy_machine_code/machine_code.md
+
+jobs:
+  machine-code-listing:
+    # The listing is compared exactly, so the compiler has to stay the same
+    # from one run to the next. Ubuntu 26.04's gcc-16 is a frozen snapshot;
+    # the GCC trunk that the other workflows install changes every week.
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: lukka/get-cmake@v4.4.2
+      - name: Install GCC 16
+        # Set CXX/CC explicitly so scripts/cmake.py does not pick a stray
+        # /opt/gcc-latest on the runner.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-16 g++-16
+          echo "CXX=g++-16" >> "$GITHUB_ENV"
+          echo "CC=gcc-16" >> "$GITHUB_ENV"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+      - name: Set up Python
+        run: uv sync
+      - name: Generate the listing
+        run: ./scripts/cmake.sh build -B machine-code-listing
+      - name: Compare with the checked-in listing
+        run: |
+          if ! diff -u "$CHECKED_IN_LISTING" "$GENERATED_LISTING" > listing.diff; then
+            cat listing.diff
+            {
+              echo "The generated code differs from \`$CHECKED_IN_LISTING\`."
+              echo "If the change is intended, replace that file with the one in"
+              echo "the \`machine-code-listing\` artifact of this run, and update"
+              echo "\`comparisons/proxy_machine_code/README.md\` where it describes"
+              echo "the code that changed."
+              echo
+              echo '```diff'
+              cat listing.diff
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: Upload the generated listing
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: machine-code-listing
+          path: ${{ env.GENERATED_LISTING }}
+          if-no-files-found: ignore

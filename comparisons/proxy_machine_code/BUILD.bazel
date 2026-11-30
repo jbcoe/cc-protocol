@@ -1,0 +1,48 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+cc_library(
+    name = "shapes",
+    srcs = ["shapes.cc"],
+    hdrs = ["shapes.h"],
+)
+
+cc_library(
+    name = "protocol_cases",
+    srcs = ["protocol_cases.cc"],
+    hdrs = ["protocol_cases.h"],
+    deps = [
+        ":shapes",
+        "//:protocol",
+    ],
+)
+
+cc_library(
+    name = "proxy_cases",
+    srcs = ["proxy_cases.cc"],
+    hdrs = ["proxy_cases.h"],
+    deps = [
+        ":shapes",
+        "@proxy",
+    ],
+)
+
+cc_test(
+    name = "protocol_cases_test",
+    size = "small",
+    srcs = ["cases_test.cc"],
+    deps = [
+        ":protocol_cases",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "proxy_cases_test",
+    size = "small",
+    srcs = ["cases_test.cc"],
+    local_defines = ["XYZ_PROTOCOL_COMPARISON_USES_PROXY"],
+    deps = [
+        ":proxy_cases",
+        "@googletest//:gtest_main",
+    ],
+)
