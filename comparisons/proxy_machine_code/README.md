@@ -343,6 +343,7 @@ cp build/machine-code-listing/comparisons/proxy_machine_code/machine_code.md \
 The Compiler Explorer link is updated by hand. Compiler Explorer does not have
 `protocol`, so one pane holds `protocol_cases.cc` with every `#include "..."`
 replaced by the file it names. The other holds `proxy_cases.cc`, treated the
-same way, and takes proxy as a library. Both use the flags above.
+same way, and takes proxy as a library. Both add `-std=c++26` to the flags
+above, and the `protocol` pane adds `-freflection`.
 
 `MODULE.bazel` and `CMakeLists.txt` pin the version of proxy.
