@@ -17,30 +17,10 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================*/
-// The `proxy` half of the machine-code comparison in README.md. Every
-// function here has a counterpart of the same name in protocol_cases.cc.
-
-#include <proxy/proxy.h>
+#include "proxy_cases.h"
 
 #include <memory>
 #include <utility>
-
-#include "shapes.h"
-
-PRO_DEF_MEM_DISPATCH(MemArea, area);
-PRO_DEF_MEM_DISPATCH(MemScale, scale);
-PRO_DEF_MEM_DISPATCH(MemSides, sides);
-
-// `protocol` is copyable, so the facade asks for copy support.
-struct Shape : pro::facade_builder                                //
-               ::add_convention<MemArea, double() const>          //
-               ::add_convention<MemScale, void(double factor)>    //
-               ::add_convention<MemSides, int() const noexcept>   //
-               ::support_copy<pro::constraint_level::nontrivial>  //
-               ::build {};
-
-using Owner = pro::proxy<Shape>;
-using View = pro::proxy_view<Shape>;
 
 namespace cases {
 
@@ -100,6 +80,3 @@ Owner move(Owner&& owner) { return std::move(owner); }
 void destroy(Owner& owner) { std::destroy_at(&owner); }
 
 }  // namespace cases
-
-static_assert(sizeof(Owner) == 3 * sizeof(void*));
-static_assert(sizeof(View) == 2 * sizeof(void*));

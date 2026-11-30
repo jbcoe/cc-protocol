@@ -17,23 +17,10 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================*/
-// The `protocol` half of the machine-code comparison in README.md. Every
-// function here has a counterpart of the same name in proxy_cases.cc.
+#include "protocol_cases.h"
 
 #include <memory>
 #include <utility>
-
-#include "shapes.h"
-#include "xyz/protocol.hh"
-
-struct Shape {
-  double area() const;
-  void scale(double factor);
-  int sides() const noexcept;
-};
-
-using Owner = xyz::protocol<Shape>;
-using View = xyz::protocol_view<Shape>;
 
 namespace cases {
 
@@ -89,6 +76,3 @@ Owner move(Owner&& owner) { return std::move(owner); }
 void destroy(Owner& owner) { std::destroy_at(&owner); }
 
 }  // namespace cases
-
-static_assert(sizeof(Owner) == 4 * sizeof(void*));
-static_assert(sizeof(View) == 2 * sizeof(void*));

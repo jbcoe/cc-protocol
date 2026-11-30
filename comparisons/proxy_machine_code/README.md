@@ -7,7 +7,8 @@ implementation of P3086.
 
 [protocol_cases.cc](protocol_cases.cc) and [proxy_cases.cc](proxy_cases.cc)
 define the same functions over the same interface and the same conforming
-types from [shapes.h](shapes.h). Both were compiled with GCC trunk
+types from [shapes.h](shapes.h). Both builds compile them and run
+[cases_test.cc](cases_test.cc) against each. Both were compiled with GCC trunk
 (17.0.0 20260906) and `-std=c++26 -O2 -DNDEBUG`; `-O3` generates the same code.
 [Compiler Explorer](https://godbolt.org/z/83dh5hGe6) shows both side by side
 with a newer GCC trunk, whose code for `protocol` differs in one register move
@@ -315,15 +316,13 @@ test. A call through a `protocol_view` has none (#284).
 
 ## Reproducing
 
-`g++` is a GCC with C++26 reflection, as for the rest of the repository.
+The CMake build compiles the two files with `-O2 -DNDEBUG`, whatever the build
+type, and writes the disassembly of every function and the size of every
+symbol to `comparisons/proxy_machine_code/machine_code.md` in the build
+directory. It does so on x86-64 Linux with GCC.
 
 ```bash
-git clone --branch 4.1.0 --depth 1 https://github.com/ngcpp/proxy /tmp/proxy
-cd comparisons/proxy_machine_code
-g++ -std=c++26 -freflection -O2 -DNDEBUG -I../.. -c protocol_cases.cc \
-  -o /tmp/protocol_cases.o
-g++ -std=c++26 -O2 -DNDEBUG -I/tmp/proxy/include -c proxy_cases.cc \
-  -o /tmp/proxy_cases.o
-objdump -d -r -C -M intel --no-show-raw-insn /tmp/protocol_cases.o
-nm -S -C --size-sort /tmp/protocol_cases.o
+./scripts/cmake.sh build
 ```
+
+`MODULE.bazel` and `CMakeLists.txt` pin the version of proxy.
