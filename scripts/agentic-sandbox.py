@@ -15,7 +15,7 @@ from typing import TypedDict
 
 IMAGE_NAME = "cc-protocol-sandbox"
 
-# Files baked into the image, together with the googletest tag in
+# Files baked into the image, together with the googletest and proxy tags in
 # CMakeLists.txt. A change to any of them leaves an existing image stale.
 # Keep in sync with the bind mounts in docker/Dockerfile, the `paths` filters
 # in .github/workflows/docker.yml and the list in CONTRIBUTING.md.
@@ -52,7 +52,7 @@ AGENT_CLIS: dict[str, AgentCli] = {
 
 
 def _image_input_hash(project_root: str) -> str:
-    """Hash the image input files and the googletest tag in CMakeLists.txt."""
+    """Hash the image input files and the tags that CMakeLists.txt pins."""
     digest = hashlib.sha256()
     for name in IMAGE_INPUT_FILES:
         with open(os.path.join(project_root, name), "rb") as file:

@@ -72,3 +72,10 @@ jobs:
             echo "CMakeLists.txt pins:"
             grep -n "GIT_TAG" CMakeLists.txt
             grep -q "GIT_TAG *$baked\$" CMakeLists.txt'
+
+      - name: Check the baked proxy checkout matches CMakeLists.txt
+        run: |
+          docker run --rm --network none -v "$PWD:/workspace:ro" "$IMAGE_NAME" bash -euc '
+            baked="$(git -C "$FETCHCONTENT_SOURCE_DIR_PROXY" describe --tags --exact-match)"
+            echo "Baked proxy tag: $baked"
+            grep -q "GIT_TAG *$baked\$" CMakeLists.txt'

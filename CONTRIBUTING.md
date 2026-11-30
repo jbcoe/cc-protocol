@@ -88,6 +88,16 @@ a change-detection job makes the build and sanitizer jobs skip their steps,
 so they pass without building. The sanitizer jobs build with Bazel
 (`./scripts/bazel.sh --asan --ubsan` and `./scripts/bazel.sh --tsan`).
 
+### Machine Code Listing
+
+The "Machine code listing" workflow regenerates
+`comparisons/proxy_machine_code/machine_code.md` and fails when it differs from
+the checked-in file. It runs on pull requests that touch the library headers,
+the comparison, or the script that writes the listing; it is not a required
+status check. The
+[README of the comparison](comparisons/proxy_machine_code/README.md#reproducing)
+describes how to update the listing.
+
 ### Static Analysis
 
 The "Clang Tidy" workflow runs clang-tidy on every translation unit and fails
@@ -284,14 +294,14 @@ network. The image is built from:
 - `.bazelversion`
 - `MODULE.bazel` and `MODULE.bazel.lock`
 - `pyproject.toml` and `uv.lock`
-- the googletest `GIT_TAG` in `CMakeLists.txt`
+- the googletest and proxy `GIT_TAG`s in `CMakeLists.txt`
 
 Source edits never need a container rebuild. When one of the inputs changes,
 the script prints a hint to pass `--rebuild-docker` and starts the existing
 image. A stale image still works, because Bazel and `uv` fetch what it lacks
 from the network; only an offline sandbox (`--offline`) fails. The googletest
-checkout is the exception: CMake builds stay on the old tag until the image is
-rebuilt.
+and proxy checkouts are the exception: CMake builds stay on the old tags until
+the image is rebuilt.
 
 `uv run pre-commit run --all-files` downloads its hook repositories into
 `~/.cache/pre-commit` fresh in every container, so it (currently) needs the
