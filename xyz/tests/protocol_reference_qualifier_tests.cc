@@ -38,6 +38,7 @@ enum class ReferenceQualifier {
   ConstRValue,
 };
 
+// Is this not already covered by another test?
 TEST(ReflectionProtocolTest, ReferenceQualifiers_NoneAndConst) {
   struct Interface {
     ReferenceQualifier fn();
@@ -201,6 +202,7 @@ concept can_call = requires(P&& p) { std::forward<P>(p)(); };
 template <typename P>
 concept can_negate = requires(P&& p) { ~std::forward<P>(p); };
 
+// Are we not missing P&& tests?
 TEST(ReflectionProtocolTest, LValueMemberRejectsRValueProtocol) {
   struct Interface {
     void take() &;
@@ -222,6 +224,7 @@ TEST(ReflectionProtocolTest, LValueMemberRejectsRValueProtocol) {
   static_assert(!std::is_convertible_v<P, int>);
 }
 
+// Are we not missing P&& tests?
 TEST(ReflectionProtocolTest, RValueMemberRejectsLValueProtocol) {
   struct Interface {
     void take() &&;
@@ -243,6 +246,7 @@ TEST(ReflectionProtocolTest, RValueMemberRejectsLValueProtocol) {
   static_assert(!std::is_convertible_v<P&, int>);
 }
 
+// Are we not missing P&& tests?
 TEST(ReflectionProtocolTest, ConstLValueMemberAcceptsEveryValueCategory) {
   struct Interface {
     void take() const&;
@@ -268,6 +272,7 @@ TEST(ReflectionProtocolTest, ReferenceQualifiedMembersPropagateNoexcept) {
   static_assert(!noexcept(std::declval<P>().take()));
 }
 
+// What does this usefully test? It seems orthogonal to ref-qualifiers.
 TEST(ReflectionProtocolTest, RValueMemberMovesOutOfOwnedObject) {
   struct Interface {
     Interface(const Interface&) = delete;
@@ -331,6 +336,7 @@ TEST(ReflectionProtocolTest, ExplicitObjectCandidateForEachReferenceQualifier) {
   EXPECT_EQ(std::move(std::as_const(p)).fn(), ReferenceQualifier::ConstRValue);
 }
 
+// I am not sure that this should pass.
 TEST(ReflectionProtocolTest, StaticCandidateForRValueMember) {
   struct Interface {
     int take() &&;
@@ -344,6 +350,10 @@ TEST(ReflectionProtocolTest, StaticCandidateForRValueMember) {
   EXPECT_EQ(std::move(p).take(), 42);
 }
 
+// We need another test for `protocol_view<const Interface>`.
+// Make some notes to say that `protocol_view<Interface&&>` etc need design.
+// We probably do not need to add `operator~` and `operator ReferenceQualifier`
+// to every test.
 TEST(ReflectionProtocolViewTest, ViewDispatchesToLValueMembers) {
   struct Interface {
     ReferenceQualifier fn() &;
