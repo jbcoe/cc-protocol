@@ -59,6 +59,46 @@ struct xyz_protocol_conversion_thunk {
         protocol_object->xyz_protocol_erased_object());
   }
 
+  explicit(is_explicit(Member))
+  operator conversion_target_t<Member>() & noexcept(is_noexcept(Member))
+    requires(MemberQualifiers == member_qualifiers::lvalue_qualified)
+  {
+    auto* protocol_object = static_cast<ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object());
+  }
+
+  explicit(is_explicit(Member)) operator conversion_target_t<Member>()
+      const& noexcept(is_noexcept(Member))
+    requires(MemberQualifiers == member_qualifiers::const_lvalue_qualified)
+  {
+    const auto* protocol_object = static_cast<const ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object());
+  }
+
+  explicit(is_explicit(Member))
+  operator conversion_target_t<Member>() && noexcept(is_noexcept(Member))
+    requires(MemberQualifiers == member_qualifiers::rvalue_qualified)
+  {
+    auto* protocol_object = static_cast<ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object());
+  }
+
+  explicit(is_explicit(Member)) operator conversion_target_t<Member>()
+      const&& noexcept(is_noexcept(Member))
+    requires(MemberQualifiers == member_qualifiers::const_rvalue_qualified)
+  {
+    const auto* protocol_object = static_cast<const ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object());
+  }
+
  protected:
   xyz_protocol_conversion_thunk() = default;
   ~xyz_protocol_conversion_thunk() = default;

@@ -340,10 +340,10 @@ consteval void reject_placeholder_conversion_functions() {
 // conversion functions of `Type`, in declaration order.
 // A `Type` with a base class, or with a public member of any kind that has a
 // reserved name, is unsupported.
-// Ref-qualified functions, explicit-object member functions, member function
-// templates, conversion functions to `auto` or `decltype(auto)`, defaulted
-// comparison operators, comparisons with `Type` and the operators
-// `is_unsupported_operator` names are unsupported on protocol interfaces.
+// Explicit-object member functions, member function templates, conversion
+// functions to `auto` or `decltype(auto)`, defaulted comparison operators,
+// comparisons with `Type` and the operators `is_unsupported_operator` names are
+// unsupported on protocol interfaces.
 // Other static member functions of `Type` are ignored; a static member
 // function of a candidate can still conform, see
 // `member_function_conforms_to`. The
