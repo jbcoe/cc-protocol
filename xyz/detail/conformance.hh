@@ -240,6 +240,39 @@ consteval bool has_reserved_member_name(std::meta::info member) {
           std::ranges::contains(reserved_class_names, identifier_of(member)));
 }
 
+// Throws if `type` declares a public member with a reserved name, whatever
+// the member's kind. Only a non-static member function is forwarded and so
+// hidden; rejecting every kind keeps the rule independent of what is
+// forwarded. `members_of` returns neither the enumerators of an unscoped
+// enumeration nor the members of an anonymous union, which are members of
+// `type` too, so those are visited here. Not a template, for the reason given
+// on `named_member_function_infos`.
+consteval void reject_reserved_member_names(std::meta::info type) {
+  // GCC 16 Workaround: iterating the vector as a range-for temporary in this
+  // recursion reads it outside its lifetime during constant evaluation.
+  std::vector<std::meta::info> members =
+      members_of(type, std::meta::access_context::unprivileged());
+  for (std::meta::info member : members) {
+    if (has_reserved_member_name(member)) {
+      reject_interface_member("reserved member name", member);
+    }
+    if (is_type(member) && !is_type_alias(member) && is_enum_type(member) &&
+        !is_scoped_enum_type(member)) {
+      for (std::meta::info enumerator : enumerators_of(member)) {
+        if (has_reserved_member_name(enumerator)) {
+          reject_interface_member("reserved member name", enumerator);
+        }
+      }
+    }
+    // A non-static data member with no name that is not a bit-field is an
+    // anonymous union.
+    if (is_nonstatic_data_member(member) && !has_identifier(member) &&
+        !is_bit_field(member)) {
+      reject_reserved_member_names(type_of(member));
+    }
+  }
+}
+
 // Throws if `type` has a non-static member function template, operator
 // template or conversion function template. A template cannot be forwarded
 // through a vtable, and `named_member_function_infos` does not return one, so
@@ -305,14 +338,15 @@ consteval void reject_placeholder_conversion_functions() {
 
 // The named, non-static, non-special member functions, operators and
 // conversion functions of `Type`, in declaration order.
-// A `Type` with a base class is unsupported.
-// Functions with a name in `reserved_member_names`, explicit-object member
-// functions, member function templates, conversion functions to `auto` or
-// `decltype(auto)`, defaulted comparison operators, comparisons with `Type` and
-// the operators `is_unsupported_operator` names are unsupported on protocol
-// interfaces.
-// Static member functions of `Type` are ignored; a static member function of
-// a candidate can still conform, see `member_function_conforms_to`. The
+// A `Type` with a base class, or with a public member of any kind that has a
+// reserved name, is unsupported.
+// Explicit-object member functions, member function templates, conversion
+// functions to `auto` or `decltype(auto)`, defaulted comparison operators,
+// comparisons with `Type` and the operators `is_unsupported_operator` names are
+// unsupported on protocol interfaces.
+// Other static member functions of `Type` are ignored; a static member
+// function of a candidate can still conform, see
+// `member_function_conforms_to`. The
 // ignored functions include `operator new`, `operator delete` and their array
 // forms, which are static without being declared so: like `std::polymorphic`,
 // `protocol` allocates only through its allocator, so a class-specific
@@ -320,14 +354,12 @@ consteval void reject_placeholder_conversion_functions() {
 template <std::meta::info Type>
 consteval std::vector<std::meta::info> protocol_interface_function_infos() {
   reject_base_classes(Type);
+  reject_reserved_member_names(Type);
   reject_member_function_templates(Type);
   reject_placeholder_conversion_functions<typename[:Type:]>();
   std::vector<std::meta::info> result;
   for (std::meta::info member : conformance_candidates_of<Type>) {
     if (is_static_member(member)) continue;
-    if (has_reserved_member_name(member)) {
-      reject_interface_member("reserved member name", member);
-    }
     std::vector<std::meta::info> params = parameters_of(member);
     if (!params.empty() && is_explicit_object_parameter(params.front())) {
       reject_interface_member("explicit-object member function", member);

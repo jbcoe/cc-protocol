@@ -6,5 +6,15 @@ module(
 bazel_dep(name = "rules_cc", version = "0.2.22")
 bazel_dep(name = "googletest", version = "1.18.0")
 
+# Only for comparisons/proxy_machine_code. proxy is not in the Bazel Central
+# Registry, so the archive of the release tag stands in for a registry entry.
+bazel_dep(name = "proxy", version = "4.1.0", dev_dependency = True)
+archive_override(
+    module_name = "proxy",
+    integrity = "sha256-9G/Q+8r0YfSQTzVBbt+Uq8YtVYK2bW52nmdv171HgxE=",
+    strip_prefix = "proxy-4.1.0",
+    urls = ["https://github.com/ngcpp/proxy/archive/refs/tags/4.1.0.tar.gz"],
+)
+
 # Only for the empty xcode_config in BUILD.bazel that build:macos selects.
 bazel_dep(name = "apple_support", version = "1.24.2")
