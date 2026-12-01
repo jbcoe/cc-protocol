@@ -67,6 +67,50 @@ struct member_function_thunk<R (*)(Args...) noexcept(IsNoexcept), EnclosingType,
         std::forward<Args>(args)...);
   }
 
+  R operator()(Args... args) & noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::lvalue_qualified)
+  {
+    auto* enclosing = reinterpret_cast<EnclosingType*>(this);
+    auto* protocol_object = static_cast<ProtocolType*>(enclosing);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(),
+        std::forward<Args>(args)...);
+  }
+
+  R operator()(Args... args) const& noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::const_lvalue_qualified)
+  {
+    const auto* enclosing = reinterpret_cast<const EnclosingType*>(this);
+    const auto* protocol_object = static_cast<const ProtocolType*>(enclosing);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(),
+        std::forward<Args>(args)...);
+  }
+
+  R operator()(Args... args) && noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::rvalue_qualified)
+  {
+    auto* enclosing = reinterpret_cast<EnclosingType*>(this);
+    auto* protocol_object = static_cast<ProtocolType*>(enclosing);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(),
+        std::forward<Args>(args)...);
+  }
+
+  R operator()(Args... args) const&& noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::const_rvalue_qualified)
+  {
+    const auto* enclosing = reinterpret_cast<const EnclosingType*>(this);
+    const auto* protocol_object = static_cast<const ProtocolType*>(enclosing);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(),
+        std::forward<Args>(args)...);
+  }
+
  protected:
   // Only `member_function_overload_set` may create or copy a thunk.
   member_function_thunk() = default;

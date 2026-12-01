@@ -205,6 +205,14 @@ would otherwise be ignored.
   itself are ignored. That includes `operator new`, `operator delete` and
   their array forms, which are implicitly static.
 
+- Reference Qualifiers: `&`, `const&`, `&&` and `const&&` member functions,
+  operators and conversion functions. `protocol` forwards a call with its own
+  value category, so `std::move(p).f()` calls the `&&` overload on the owned
+  object. `protocol_view` forwards only the members that can be called on an
+  lvalue, whatever the value category of the view. A conforming member function
+  with an implicit object parameter has the same reference qualifier as the
+  interface member.
+
 - Allocation: `protocol`, like `std::polymorphic`, allocates and constructs
   the object it owns only through its allocator. Class-specific allocation
   functions are never called, whether declared on the interface or on the

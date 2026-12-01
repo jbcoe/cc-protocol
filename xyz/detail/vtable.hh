@@ -142,6 +142,15 @@ struct view_object_access {
   }
 };
 
+// Returns `true` if `member` can only be called on an rvalue: it is `&&`
+// qualified or has an explicit object parameter of rvalue reference type.
+consteval bool requires_rvalue_object(std::meta::info member) {
+  if (is_rvalue_reference_qualified(member)) return true;
+  std::vector<std::meta::info> params = parameters_of(member);
+  return !params.empty() && is_explicit_object_parameter(params.front()) &&
+         is_rvalue_reference_type(type_of(params.front()));
+}
+
 // Trampolines translate type-erased calls to vtable functions to member
 // function calls on the underlying (owned or viewed) object, which
 // `Access::object` finds from the erased object.
@@ -153,8 +162,13 @@ template <typename R, typename Object, typename... Args, bool Noexcept,
 struct trampoline<R (*)(Object, Args...) noexcept(Noexcept), Access,
                   CandidateMember> {
   static R operator()(Object object, Args... args) noexcept(Noexcept) {
-    return Access::object(object)->[:CandidateMember:](
-        std::forward<Args>(args)...);
+    if constexpr (requires_rvalue_object(CandidateMember)) {
+      return std::move(*Access::object(object)).[:CandidateMember:](
+          std::forward<Args>(args)...);
+    } else {
+      return Access::object(object)->[:CandidateMember:](
+          std::forward<Args>(args)...);
+    }
   }
 };
 
