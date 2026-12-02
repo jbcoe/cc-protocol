@@ -869,6 +869,15 @@ TEST(ProtocolTest, CopyConstructionException) {
   EXPECT_EQ(counter.deallocs, 1);
 }
 
+TEST(ProtocolTest, CopyConstructionExceptionFromTheObject) {
+  xyz::protocol<IntLike> original{std::in_place_type<ThrowingCopyTester>, 10};
+
+  // The copy has its vtable pointer by the time copying the object throws,
+  // and holds no object for it to destroy.
+  EXPECT_THROW(xyz::protocol<IntLike>{original}, TestException);
+  EXPECT_EQ(original.value(), 10);
+}
+
 TEST(ProtocolTest, CopyAssignmentException) {
   AllocationCounter counter;
 
