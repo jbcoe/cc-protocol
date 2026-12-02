@@ -258,11 +258,11 @@ class protocol
   template <typename T, typename... Args>
   constexpr explicit protocol(detail::construct_in_storage_t, const Alloc& a,
                               std::in_place_type_t<T>, Args&&... args)
-      : xyz_protocol_allocator_(a) {
+      : xyz_protocol_allocator_(a),
+        xyz_protocol_vtable_(&detail::owning_vtable_for<I, Alloc, T>) {
     detail::small_buffer_operations<T, Alloc>::construct(
         xyz_protocol_allocator_, xyz_protocol_storage_,
         std::forward<Args>(args)...);
-    xyz_protocol_vtable_ = &detail::owning_vtable_for<I, Alloc, T>;
   }
 
   [[no_unique_address]] Alloc xyz_protocol_allocator_;
@@ -363,11 +363,11 @@ class protocol
   constexpr protocol(std::allocator_arg_t, const Alloc& a,
                      const protocol& other)
     requires std::is_copy_constructible_v<I>
-      : xyz_protocol_allocator_(a) {
-    other.xyz_protocol_vtable_->copy(xyz_protocol_allocator_,
-                                     other.xyz_protocol_storage_,
-                                     xyz_protocol_storage_);
-    xyz_protocol_vtable_ = other.xyz_protocol_vtable_;
+      : xyz_protocol_allocator_(a),
+        xyz_protocol_vtable_(other.xyz_protocol_vtable_) {
+    xyz_protocol_vtable_->copy(xyz_protocol_allocator_,
+                               other.xyz_protocol_storage_,
+                               xyz_protocol_storage_);
   }
 
   // Move construction.
@@ -381,26 +381,26 @@ class protocol
       std::allocator_arg_t, const Alloc& a,
       protocol&& other) noexcept(detail::allocator_is_always_equal_v<Alloc>)
     requires std::is_move_constructible_v<I>
-      : xyz_protocol_allocator_(a) {
+      : xyz_protocol_allocator_(a),
+        xyz_protocol_vtable_(other.xyz_protocol_vtable_) {
     if (detail::allocator_is_always_equal_v<Alloc> ||
         xyz_protocol_allocator_ == other.xyz_protocol_allocator_) {
       // Fast path: take the heap-allocated object, or move the object out of
       // the small buffer.
-      other.xyz_protocol_vtable_->relocate(other.xyz_protocol_allocator_,
-                                           other.xyz_protocol_storage_,
-                                           xyz_protocol_storage_);
+      xyz_protocol_vtable_->relocate(other.xyz_protocol_allocator_,
+                                     other.xyz_protocol_storage_,
+                                     xyz_protocol_storage_);
     } else {
       // Slow path: move construct, allocating with our allocator if the
       // object is not stored in the small buffer.
-      other.xyz_protocol_vtable_->move(xyz_protocol_allocator_,
-                                       other.xyz_protocol_storage_,
-                                       xyz_protocol_storage_);
-      other.xyz_protocol_vtable_->destroy(other.xyz_protocol_allocator_,
-                                          other.xyz_protocol_storage_);
+      xyz_protocol_vtable_->move(xyz_protocol_allocator_,
+                                 other.xyz_protocol_storage_,
+                                 xyz_protocol_storage_);
+      xyz_protocol_vtable_->destroy(other.xyz_protocol_allocator_,
+                                    other.xyz_protocol_storage_);
     }
 
-    xyz_protocol_vtable_ = std::exchange(other.xyz_protocol_vtable_,
-                                         &detail::null_owning_vtable<I, Alloc>);
+    other.xyz_protocol_vtable_ = &detail::null_owning_vtable<I, Alloc>;
   }
 
   // Copy assignment.

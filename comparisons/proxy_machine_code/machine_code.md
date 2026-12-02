@@ -192,12 +192,12 @@ cases::visible_polygon_area(Polygon const&):
    c:   mov    edi,0x30
   11:   sub    rsp,0x38
   15:   vmovdqu YMMWORD PTR [rsp+0x10],ymm0
-  1b:   vzeroupper
-  1e:   call   <cases::visible_polygon_area(Polygon const&)+0x23>
-        1f: R_X86_64_PLT32 operator new(unsigned long)-0x4
-  23:   vmovdqu ymm0,YMMWORD PTR [rbx]
-  27:   mov    QWORD PTR [rsp+0x10],0x0
-        2c: R_X86_64_32S xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>
+  1b:   mov    QWORD PTR [rsp+0x10],0x0
+        20: R_X86_64_32S xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>
+  24:   vzeroupper
+  27:   call   <cases::visible_polygon_area(Polygon const&)+0x2c>
+        28: R_X86_64_PLT32 operator new(unsigned long)-0x4
+  2c:   vmovdqu ymm0,YMMWORD PTR [rbx]
   30:   mov    QWORD PTR [rsp+0x18],rax
   35:   mov    rdi,rax
   38:   vmovdqu YMMWORD PTR [rax],ymm0
@@ -440,15 +440,15 @@ cases::make_polygon(Polygon const&):
    6:   mov    r12,rsi
    9:   push   rbx
    a:   mov    rbx,rdi
-   d:   mov    edi,0x30
-  12:   call   <cases::make_polygon(Polygon const&)+0x17>
-        13: R_X86_64_PLT32 operator new(unsigned long)-0x4
-  17:   vmovdqu ymm0,YMMWORD PTR [r12]
-  1d:   vmovdqu YMMWORD PTR [rax],ymm0
-  21:   vmovdqu xmm0,XMMWORD PTR [r12+0x20]
-  28:   mov    QWORD PTR [rbx+0x8],rax
-  2c:   mov    QWORD PTR [rbx],0x0
-        2f: R_X86_64_32S xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>
+   d:   mov    QWORD PTR [rdi],0x0
+        10: R_X86_64_32S xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>
+  14:   mov    edi,0x30
+  19:   call   <cases::make_polygon(Polygon const&)+0x1e>
+        1a: R_X86_64_PLT32 operator new(unsigned long)-0x4
+  1e:   vmovdqu ymm0,YMMWORD PTR [r12]
+  24:   vmovdqu YMMWORD PTR [rax],ymm0
+  28:   vmovdqu xmm0,XMMWORD PTR [r12+0x20]
+  2f:   mov    QWORD PTR [rbx+0x8],rax
   33:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
   38:   mov    rax,rbx
   3b:   vzeroupper
@@ -514,24 +514,16 @@ cases::make_view(Circle&):
 
 ```asm
 cases::copy(xyz::protocol<Shape, std::allocator<std::byte> > const&):
-   0:   push   rbp
-   1:   mov    rbp,rsi
-   4:   lea    rdx,[rdi+0x8]
-   8:   lea    rsi,[rsi+0x8]
-   c:   push   rbx
-   d:   mov    rbx,rdi
-  10:   sub    rsp,0x8
-  14:   mov    rax,QWORD PTR [rbp+0x0]
-  18:   mov    QWORD PTR [rdi],0x0
-        1b: R_X86_64_32S xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >
-  1f:   call   QWORD PTR [rax+0x28]
-  22:   mov    rax,QWORD PTR [rbp+0x0]
-  26:   mov    QWORD PTR [rbx],rax
-  29:   add    rsp,0x8
-  2d:   mov    rax,rbx
-  30:   pop    rbx
-  31:   pop    rbp
-  32:   ret
+   0:   push   rbx
+   1:   mov    rax,QWORD PTR [rsi]
+   4:   mov    rbx,rdi
+   7:   lea    rdx,[rdi+0x8]
+   b:   add    rsi,0x8
+   f:   mov    QWORD PTR [rdi],rax
+  12:   call   QWORD PTR [rax+0x28]
+  15:   mov    rax,rbx
+  18:   pop    rbx
+  19:   ret
 ```
 
 `proxy`:
@@ -568,20 +560,17 @@ cases::move(xyz::protocol<Shape, std::allocator<std::byte> >&&):
    9:   mov    rbx,rsi
    c:   lea    rsi,[rsi+0x8]
   10:   sub    rsp,0x8
-  14:   mov    rax,QWORD PTR [rbx]
-  17:   mov    QWORD PTR [rdi],0x0
-        1a: R_X86_64_32S xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >
-  1e:   mov    rdi,rbx
-  21:   call   QWORD PTR [rax+0x38]
-  24:   mov    rax,QWORD PTR [rbx]
-  27:   mov    QWORD PTR [rbx],0x0
-        2a: R_X86_64_32S xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >
-  2e:   mov    QWORD PTR [rbp+0x0],rax
-  32:   add    rsp,0x8
-  36:   mov    rax,rbp
-  39:   pop    rbx
-  3a:   pop    rbp
-  3b:   ret
+  14:   mov    rax,QWORD PTR [rsi-0x8]
+  18:   mov    QWORD PTR [rdi],rax
+  1b:   mov    rdi,rbx
+  1e:   call   QWORD PTR [rax+0x38]
+  21:   mov    QWORD PTR [rbx],0x0
+        24: R_X86_64_32S xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >
+  28:   add    rsp,0x8
+  2c:   mov    rax,rbp
+  2f:   pop    rbx
+  30:   pop    rbp
+  31:   ret
 ```
 
 `proxy`:
@@ -884,15 +873,15 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 | 67 | function | `cases::make_polygon(Polygon const&)` |
 | 67 | function | `cases::visible_owner_area(double)` |
 | 64 | function | `cases::guarded_area(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
-| 60 | function | `cases::move(xyz::protocol<Shape, std::allocator<std::byte> >&&)` |
 | 53 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Polygon>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)` |
 | 53 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Polygon>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
-| 51 | function | `cases::copy(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
+| 50 | function | `cases::move(xyz::protocol<Shape, std::allocator<std::byte> >&&)` |
 | 48 | function | `cases::guarded_sides(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
 | 32 | data | `xyz::detail::null_view_vtable_for<Shape>` |
 | 32 | data | `xyz::detail::view_vtable_for<Shape, Circle>` |
 | 32 | data | `xyz::detail::view_vtable_for<Shape, Polygon>` |
 | 29 | function | `cases::visible_polygon_area(Polygon const&) [clone .cold]` |
+| 26 | function | `cases::copy(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
 | 21 | function | `cases::guarded_area(xyz::protocol<Shape, std::allocator<std::byte> > const&) [clone .cold]` |
 | 17 | function | `_ZN3xyz6detail10trampolineIPFdPKNS0_20small_buffer_storageEENS0_21storage_object_accessI6CircleSaISt4byteEEELDmfnNKS8_4areaEvEEclES4_` |
 | 17 | function | `_ZN3xyz6detail10trampolineIPFdPKvENS0_18view_object_accessI6CircleEELDmfnNKS7_4areaEvEEclES3_` |

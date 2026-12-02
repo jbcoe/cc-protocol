@@ -237,13 +237,11 @@ push     rbx
 mov      rbx, rsi
 lea      rsi, [rsi+8]
 sub      rsp, 8
-mov      rax, QWORD PTR [rbx]
-mov      QWORD PTR [rdi], OFFSET null_owning_vtable<Shape>
+mov      rax, QWORD PTR [rsi-8]
+mov      QWORD PTR [rdi], rax
 mov      rdi, rbx
 call     QWORD PTR [rax+56]          ; relocate entry for the stored type
-mov      rax, QWORD PTR [rbx]
 mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
-mov      QWORD PTR [rbp+0], rax
 add      rsp, 8
 mov      rax, rbp
 pop      rbx
@@ -343,9 +341,6 @@ By implementation, for nothing in return:
 - The move entry is there for every allocator. An allocator that is always
   equal, such as the default, takes the object and never calls it, yet every
   stored type gets a move function.
-- The copy and move constructors store the pointer to the valueless vtable
-  before they copy or relocate, and the pointer to the real one after. The
-  call between the two is indirect, so the compiler keeps both stores.
 - The copy entry is there whatever the interface supports. An interface that
   cannot be copied still gets a function for every stored type, which
   nothing calls.
