@@ -15,6 +15,65 @@ types and a reference implementation, `xyz/protocol.hh`, built on C++26
 reflection (P2996). It requires a compiler with reflection support, such as a
 GCC trunk snapshot with `-freflection`.
 
+## Example
+
+```c++
+#include <xyz/protocol.hh>
+
+#include <print>
+#include <vector>
+
+// The interface: any type with these member functions conforms.
+struct Shape {
+  double area() const;
+  void scale(double factor);
+};
+
+// Conforming types do not name the interface or derive from anything.
+struct Circle {
+  double radius;
+  double area() const { return 3.14159 * radius * radius; }
+  void scale(double factor) { radius *= factor; }
+};
+
+struct Square {
+  double side;
+  double area() const { return side * side; }
+  void scale(double factor) { side *= factor; }
+};
+
+// A `protocol_view` refers to a conforming object without owning it.
+void print_area(xyz::protocol_view<const Shape> shape) {
+  std::println("area {}", shape.area());
+}
+
+int main() {
+  // A `protocol` owns a conforming object and copies it deeply.
+  std::vector<xyz::protocol<Shape>> shapes;
+  shapes.emplace_back(Circle{1.0});
+  shapes.emplace_back(Square{2.0});
+
+  auto copies = shapes;
+  for (auto& shape : copies) {
+    shape.scale(2.0);
+  }
+
+  for (const auto& shape : shapes) {
+    print_area(shape);
+  }
+  for (const auto& shape : copies) {
+    print_area(shape);
+  }
+
+  const Square square{3.0};
+  print_area(square);
+}
+```
+
+[Compiler Explorer](https://godbolt.org/z/zhqf7f1o4) runs this example. It has
+`protocol` as a library that follows `main`; add `-std=c++26 -freflection` to
+the flags of GCC trunk.
+
 ## Standardization
 
 The paper [P4148R2](https://wg21.link/p4148r2) (derived from
