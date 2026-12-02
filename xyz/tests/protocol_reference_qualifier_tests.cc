@@ -19,7 +19,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================*/
 #include <gtest/gtest.h>
 
-#include <memory>
 #include <type_traits>
 #include <utility>
 
@@ -30,31 +29,11 @@ namespace xyz::tests {
 namespace {
 
 enum class ReferenceQualifier {
-  None,
-  Const,
   LValue,
   ConstLValue,
   RValue,
   ConstRValue,
 };
-
-// Is this not already covered by another test?
-TEST(ReflectionProtocolTest, ReferenceQualifiers_NoneAndConst) {
-  struct Interface {
-    ReferenceQualifier fn();
-    ReferenceQualifier fn() const;
-  };
-
-  struct Conforming {
-    ReferenceQualifier fn() { return ReferenceQualifier::None; }
-
-    ReferenceQualifier fn() const { return ReferenceQualifier::Const; }
-  };
-
-  protocol<Interface> p(Conforming{});
-  EXPECT_EQ(p.fn(), ReferenceQualifier::None);
-  EXPECT_EQ(std::as_const(p).fn(), ReferenceQualifier::Const);
-}
 
 TEST(ReflectionProtocolTest, ReferenceQualifiers_LValueAndRValue) {
   struct Interface {
@@ -202,7 +181,6 @@ concept can_call = requires(P&& p) { std::forward<P>(p)(); };
 template <typename P>
 concept can_negate = requires(P&& p) { ~std::forward<P>(p); };
 
-// Are we not missing P&& tests?
 TEST(ReflectionProtocolTest, LValueMemberRejectsRValueProtocol) {
   struct Interface {
     void take() &;
@@ -214,17 +192,23 @@ TEST(ReflectionProtocolTest, LValueMemberRejectsRValueProtocol) {
   using P = protocol<Interface>;
 
   static_assert(can_take<P&>);
-  static_assert(!can_take<P>);
   static_assert(!can_take<const P&>);
+  static_assert(!can_take<P&&>);
+  static_assert(!can_take<const P&&>);
   static_assert(can_call<P&>);
-  static_assert(!can_call<P>);
+  static_assert(!can_call<const P&>);
+  static_assert(!can_call<P&&>);
+  static_assert(!can_call<const P&&>);
   static_assert(can_negate<P&>);
-  static_assert(!can_negate<P>);
+  static_assert(!can_negate<const P&>);
+  static_assert(!can_negate<P&&>);
+  static_assert(!can_negate<const P&&>);
   static_assert(std::is_convertible_v<P&, int>);
-  static_assert(!std::is_convertible_v<P, int>);
+  static_assert(!std::is_convertible_v<const P&, int>);
+  static_assert(!std::is_convertible_v<P&&, int>);
+  static_assert(!std::is_convertible_v<const P&&, int>);
 }
 
-// Are we not missing P&& tests?
 TEST(ReflectionProtocolTest, RValueMemberRejectsLValueProtocol) {
   struct Interface {
     void take() &&;
@@ -235,18 +219,24 @@ TEST(ReflectionProtocolTest, RValueMemberRejectsLValueProtocol) {
 
   using P = protocol<Interface>;
 
-  static_assert(can_take<P>);
+  static_assert(can_take<P&&>);
+  static_assert(!can_take<const P&&>);
   static_assert(!can_take<P&>);
-  static_assert(!can_take<const P>);
-  static_assert(can_call<P>);
+  static_assert(!can_take<const P&>);
+  static_assert(can_call<P&&>);
+  static_assert(!can_call<const P&&>);
   static_assert(!can_call<P&>);
-  static_assert(can_negate<P>);
+  static_assert(!can_call<const P&>);
+  static_assert(can_negate<P&&>);
+  static_assert(!can_negate<const P&&>);
   static_assert(!can_negate<P&>);
-  static_assert(std::is_convertible_v<P, int>);
+  static_assert(!can_negate<const P&>);
+  static_assert(std::is_convertible_v<P&&, int>);
+  static_assert(!std::is_convertible_v<const P&&, int>);
   static_assert(!std::is_convertible_v<P&, int>);
+  static_assert(!std::is_convertible_v<const P&, int>);
 }
 
-// Are we not missing P&& tests?
 TEST(ReflectionProtocolTest, ConstLValueMemberAcceptsEveryValueCategory) {
   struct Interface {
     void take() const&;
@@ -256,8 +246,21 @@ TEST(ReflectionProtocolTest, ConstLValueMemberAcceptsEveryValueCategory) {
 
   static_assert(can_take<P&>);
   static_assert(can_take<const P&>);
-  static_assert(can_take<P>);
-  static_assert(can_take<const P>);
+  static_assert(can_take<P&&>);
+  static_assert(can_take<const P&&>);
+}
+
+TEST(ReflectionProtocolTest, ConstRValueMemberAcceptsOnlyRValues) {
+  struct Interface {
+    void take() const&&;
+  };
+
+  using P = protocol<Interface>;
+
+  static_assert(can_take<P&&>);
+  static_assert(can_take<const P&&>);
+  static_assert(!can_take<P&>);
+  static_assert(!can_take<const P&>);
 }
 
 TEST(ReflectionProtocolTest, ReferenceQualifiedMembersPropagateNoexcept) {
@@ -272,35 +275,33 @@ TEST(ReflectionProtocolTest, ReferenceQualifiedMembersPropagateNoexcept) {
   static_assert(!noexcept(std::declval<P>().take()));
 }
 
-// What does this usefully test? It seems orthogonal to ref-qualifiers.
-TEST(ReflectionProtocolTest, RValueMemberMovesOutOfOwnedObject) {
+TEST(ReflectionProtocolTest, RValueMemberCalledOnObjectInBufferOrOnHeap) {
   struct Interface {
-    Interface(const Interface&) = delete;
-    Interface(Interface&&) = default;
-    std::unique_ptr<int> take(std::unique_ptr<int> other) &&;
+    ReferenceQualifier fn() &;
+    ReferenceQualifier fn() &&;
   };
 
   struct Small {
-    std::unique_ptr<int> value = std::make_unique<int>(1);
+    ReferenceQualifier fn() & { return ReferenceQualifier::LValue; }
 
-    std::unique_ptr<int> take(std::unique_ptr<int> other) && {
-      *value += *other;
-      return std::move(value);
-    }
+    ReferenceQualifier fn() && { return ReferenceQualifier::RValue; }
   };
 
-  struct Large : Small {
+  struct Large {
     TooLargeForSmallBuffer padding{};
 
-    std::unique_ptr<int> take(std::unique_ptr<int> other) && {
-      return std::move(*this).Small::take(std::move(other));
-    }
+    ReferenceQualifier fn() & { return ReferenceQualifier::LValue; }
+
+    ReferenceQualifier fn() && { return ReferenceQualifier::RValue; }
   };
 
-  protocol<Interface> small(std::in_place_type<Small>);
-  EXPECT_EQ(*std::move(small).take(std::make_unique<int>(2)), 3);
-  protocol<Interface> large(std::in_place_type<Large>);
-  EXPECT_EQ(*std::move(large).take(std::make_unique<int>(3)), 4);
+  protocol<Interface> small(Small{});
+  EXPECT_EQ(small.fn(), ReferenceQualifier::LValue);
+  EXPECT_EQ(std::move(small).fn(), ReferenceQualifier::RValue);
+
+  protocol<Interface> large(Large{});
+  EXPECT_EQ(large.fn(), ReferenceQualifier::LValue);
+  EXPECT_EQ(std::move(large).fn(), ReferenceQualifier::RValue);
 }
 
 TEST(ReflectionProtocolTest, ExplicitObjectCandidateForEachReferenceQualifier) {
@@ -336,7 +337,6 @@ TEST(ReflectionProtocolTest, ExplicitObjectCandidateForEachReferenceQualifier) {
   EXPECT_EQ(std::move(std::as_const(p)).fn(), ReferenceQualifier::ConstRValue);
 }
 
-// I am not sure that this should pass.
 TEST(ReflectionProtocolTest, StaticCandidateForRValueMember) {
   struct Interface {
     int take() &&;
@@ -350,24 +350,35 @@ TEST(ReflectionProtocolTest, StaticCandidateForRValueMember) {
   EXPECT_EQ(std::move(p).take(), 42);
 }
 
-// We need another test for `protocol_view<const Interface>`.
-// Make some notes to say that `protocol_view<Interface&&>` etc need design.
-// We probably do not need to add `operator~` and `operator ReferenceQualifier`
-// to every test.
-TEST(ReflectionProtocolViewTest, ViewDispatchesToLValueMembers) {
+TEST(ReflectionProtocolViewTest, ViewDispatchesToLValueMember) {
+  struct Interface {
+    ReferenceQualifier fn() &;
+    ReferenceQualifier fn() &&;
+  };
+
+  struct Conforming {
+    ReferenceQualifier fn() & { return ReferenceQualifier::LValue; }
+
+    ReferenceQualifier fn() && { return ReferenceQualifier::RValue; }
+  };
+
+  Conforming c;
+  protocol_view<Interface> view(c);
+  EXPECT_EQ(view.fn(), ReferenceQualifier::LValue);
+  EXPECT_EQ(std::as_const(view).fn(), ReferenceQualifier::LValue);
+  EXPECT_EQ(std::move(view).fn(), ReferenceQualifier::LValue);
+
+  protocol<Interface> p(c);
+  protocol_view<Interface> view_of_protocol(p);
+  EXPECT_EQ(std::move(view_of_protocol).fn(), ReferenceQualifier::LValue);
+}
+
+TEST(ReflectionProtocolViewTest, ConstViewDispatchesToConstLValueMember) {
   struct Interface {
     ReferenceQualifier fn() &;
     ReferenceQualifier fn() const&;
     ReferenceQualifier fn() &&;
     ReferenceQualifier fn() const&&;
-    ReferenceQualifier operator~() &;
-    ReferenceQualifier operator~() const&;
-    ReferenceQualifier operator~() &&;
-    ReferenceQualifier operator~() const&&;
-    operator ReferenceQualifier() &;
-    operator ReferenceQualifier() const&;
-    operator ReferenceQualifier() &&;
-    operator ReferenceQualifier() const&&;
   };
 
   struct Conforming {
@@ -378,51 +389,13 @@ TEST(ReflectionProtocolViewTest, ViewDispatchesToLValueMembers) {
     ReferenceQualifier fn() && { return ReferenceQualifier::RValue; }
 
     ReferenceQualifier fn() const&& { return ReferenceQualifier::ConstRValue; }
-
-    ReferenceQualifier operator~() & { return ReferenceQualifier::LValue; }
-
-    ReferenceQualifier operator~() const& {
-      return ReferenceQualifier::ConstLValue;
-    }
-
-    ReferenceQualifier operator~() && { return ReferenceQualifier::RValue; }
-
-    ReferenceQualifier operator~() const&& {
-      return ReferenceQualifier::ConstRValue;
-    }
-
-    operator ReferenceQualifier() & { return ReferenceQualifier::LValue; }
-
-    operator ReferenceQualifier() const& {
-      return ReferenceQualifier::ConstLValue;
-    }
-
-    operator ReferenceQualifier() && { return ReferenceQualifier::RValue; }
-
-    operator ReferenceQualifier() const&& {
-      return ReferenceQualifier::ConstRValue;
-    }
   };
 
   Conforming c;
-  protocol_view<Interface> view(c);
-  EXPECT_EQ(view.fn(), ReferenceQualifier::LValue);
-  EXPECT_EQ(std::as_const(view).fn(), ReferenceQualifier::LValue);
-  EXPECT_EQ(std::move(view).fn(), ReferenceQualifier::LValue);
-  EXPECT_EQ(~std::move(view), ReferenceQualifier::LValue);
-  EXPECT_EQ(static_cast<ReferenceQualifier>(std::move(view)),
-            ReferenceQualifier::LValue);
-
-  protocol_view<const Interface> const_view(c);
-  EXPECT_EQ(const_view.fn(), ReferenceQualifier::ConstLValue);
-  EXPECT_EQ(std::move(const_view).fn(), ReferenceQualifier::ConstLValue);
-  EXPECT_EQ(~std::move(const_view), ReferenceQualifier::ConstLValue);
-  EXPECT_EQ(static_cast<ReferenceQualifier>(std::move(const_view)),
-            ReferenceQualifier::ConstLValue);
-
-  protocol<Interface> p(c);
-  protocol_view<Interface> view_of_protocol(p);
-  EXPECT_EQ(std::move(view_of_protocol).fn(), ReferenceQualifier::LValue);
+  protocol_view<const Interface> view(c);
+  EXPECT_EQ(view.fn(), ReferenceQualifier::ConstLValue);
+  EXPECT_EQ(std::as_const(view).fn(), ReferenceQualifier::ConstLValue);
+  EXPECT_EQ(std::move(view).fn(), ReferenceQualifier::ConstLValue);
 }
 
 TEST(ReflectionProtocolViewTest, ViewDoesNotExposeRValueMembers) {

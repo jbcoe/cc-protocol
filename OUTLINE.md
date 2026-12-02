@@ -166,8 +166,7 @@ contract; say once what kinds of member are forwarded, rejected or ignored.
   #421, #439).
 - Rejected with a diagnostic naming the member: member templates,
   `operator auto`, `operator=`, `co_await`, unary `&`, comparisons with `I`,
-  reserved names, ref-qualified and explicit-object members, for now (#406,
-  #434, #448, #449).
+  reserved names, explicit-object members, for now (#406, #434, #448, #449).
 - Ignored: statics, including allocation operators, and hidden-friend
   comparisons (#447).
 
@@ -312,8 +311,14 @@ purpose (#388, #367).
 
 ### Value categories and ref-qualifiers
 
-Ref-qualified interface members are rejected today; the paper needs one rule
-for when a candidate conforms in each value category (#97, #268, #356).
+Ref-qualified interface members propagate the value category of a `protocol`;
+the paper needs one rule for when a candidate conforms in each value category
+(#97, #268, #356).
+
+- `protocol_view` forwards only the members that can be called on an lvalue,
+  whatever the value category of the view. A view that propagates a value
+  category, such as `protocol_view<I&&>` or `protocol_view<const I&&>`, needs
+  design.
 
 - Explain the [over.load] limit on which overload sets an interface can
   declare.
