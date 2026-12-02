@@ -215,8 +215,8 @@ ret
 ```
 
 **Same.** Each stores the table pointer and the radius. Constructing a
-`Polygon` is `operator new`, the copy, and two stores in both; `protocol` also
-stores a null pointer before it allocates.
+`Polygon` is `operator new`, the copy, and two stores in both; the first
+store of `protocol` also writes a null pointer, before it allocates.
 
 Copy is one indirect call through the table in both, and destruction is one
 indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
@@ -232,23 +232,20 @@ Owner move(Owner&& owner) { return std::move(owner); }
 ```asm
 ; protocol
 push     rbp
-mov      eax, OFFSET null_owning_vtable<Shape>
-mov      rbp, rdi
+mov      rbp, rsi
 lea      rdx, [rdi+8]
-push     rbx
-mov      rbx, rsi
-vmovq    xmm0, rax
 lea      rsi, [rsi+8]
+push     rbx
+mov      rbx, rdi
 sub      rsp, 8
-mov      rax, QWORD PTR [rbx]
-vmovdqu  XMMWORD PTR [rdi], xmm0
-mov      rdi, rbx
+mov      rax, QWORD PTR [rsi-8]
+mov      QWORD PTR [rdi+8], 0
+mov      QWORD PTR [rdi], rax
+mov      rdi, rbp
 call     QWORD PTR [rax+48]          ; relocate entry for the stored type
-mov      rax, QWORD PTR [rbx]
-mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
-mov      QWORD PTR [rbp+0], rax
+mov      QWORD PTR [rbp+0], OFFSET null_owning_vtable<Shape>
 add      rsp, 8
-mov      rax, rbp
+mov      rax, rbx
 pop      rbx
 pop      rbp
 ret
@@ -350,9 +347,6 @@ By implementation, for nothing in return:
   Constructing an allocated object stores a null pointer before it allocates,
   the move constructor stores one before it relocates, and the destroy entry
   for a buffered `Circle` is that one store where `proxy` has a bare `ret`.
-- The copy and move constructors store the pointer to the valueless vtable
-  before they copy or relocate, and the pointer to the real one after. The
-  call between the two is indirect, so the compiler keeps both stores.
 - The copy entry is there whatever the interface supports. An interface that
   cannot be copied still gets a function for every stored type, which
   nothing calls.
