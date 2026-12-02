@@ -215,8 +215,8 @@ ret
 ```
 
 **Same.** Each stores the table pointer and the radius. Constructing a
-`Polygon` is `operator new`, the copy, and two stores in both; `protocol` also
-stores a null pointer before it allocates.
+`Polygon` is `operator new`, the copy, and two stores in both; the first
+store of `protocol` also writes a null pointer, before it allocates.
 
 Copy is one indirect call through the table in both, and destruction is one
 indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
@@ -232,23 +232,20 @@ Owner move(Owner&& owner) { return std::move(owner); }
 ```asm
 ; protocol
 push     rbp
-mov      eax, OFFSET null_owning_vtable<Shape>
-mov      rbp, rdi
+mov      rbp, rsi
 lea      rdx, [rdi+8]
-push     rbx
-mov      rbx, rsi
-vmovq    xmm0, rax
 lea      rsi, [rsi+8]
+push     rbx
+mov      rbx, rdi
 sub      rsp, 8
-mov      rax, QWORD PTR [rbx]
-vmovdqu  XMMWORD PTR [rdi], xmm0
-mov      rdi, rbx
+mov      rax, QWORD PTR [rsi-8]
+mov      QWORD PTR [rdi+8], 0
+mov      QWORD PTR [rdi], rax
+mov      rdi, rbp
 call     QWORD PTR [rax+56]          ; relocate entry for the stored type
-mov      rax, QWORD PTR [rbx]
-mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
-mov      QWORD PTR [rbp+0], rax
+mov      QWORD PTR [rbp+0], OFFSET null_owning_vtable<Shape>
 add      rsp, 8
-mov      rax, rbp
+mov      rax, rbx
 pop      rbx
 pop      rbp
 ret
