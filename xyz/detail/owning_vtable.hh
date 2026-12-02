@@ -28,10 +28,27 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include <typeinfo>
 #include <utility>
 
+#include "xyz/detail/protocol_traits.hh"
 #include "xyz/detail/small_buffer.hh"
 #include "xyz/detail/vtable.hh"
 
 namespace xyz::detail {
+
+// The entry a `protocol` moves its object through when its allocator differs
+// from the allocator of the `protocol` it moves from, so that it cannot take
+// the object.
+template <typename Alloc>
+struct owning_vtable_move_entry {
+  // Move-constructs the object into empty `destination` through `alloc`,
+  // which allocates it unless it is stored in the small buffer.
+  void (*move)(const Alloc& alloc, small_buffer_storage& source,
+               small_buffer_storage& destination);
+};
+
+// Allocators that are always equal never need the entry.
+template <typename Alloc>
+  requires allocator_is_always_equal_v<Alloc>
+struct owning_vtable_move_entry<Alloc> {};
 
 // Extends the generated per-member-function vtable with the entries needed
 // for ownership. Because it derives from `storage_vtable_t<I>`, the
@@ -42,15 +59,11 @@ namespace xyz::detail {
 // Whether the object is in the small buffer or on the heap is fixed for each
 // stored type, so each type's entries know where to find it without a branch.
 template <typename I, typename Alloc>
-struct owning_vtable : storage_vtable_t<I> {
+struct owning_vtable : storage_vtable_t<I>, owning_vtable_move_entry<Alloc> {
   // Destroys the object and leaves the storage empty.
   void (*destroy)(const Alloc& alloc, small_buffer_storage& storage) noexcept;
   // Constructs a copy of the object in empty `destination`.
   void (*copy)(const Alloc& alloc, const small_buffer_storage& source,
-               small_buffer_storage& destination);
-  // Move-constructs the object into empty `destination` through `alloc`,
-  // which allocates it unless it is stored in the small buffer.
-  void (*move)(const Alloc& alloc, small_buffer_storage& source,
                small_buffer_storage& destination);
   // Moves the object, stored with `alloc`, to empty `destination`, which
   // uses an allocator equal to `alloc`, and leaves the source empty.
@@ -90,14 +103,16 @@ consteval owning_vtable<I, Alloc> make_owning_vtable() {
 
   // Move construction and assignment should only reach this
   // if the interface is move constructible.
-  vtable.move = +[](const Alloc& alloc, small_buffer_storage& source,
-                    small_buffer_storage& destination) {
-    if constexpr (std::is_move_constructible_v<I>) {
-      operations::move_construct(alloc, source, destination);
-    } else {
-      std::unreachable();
-    }
-  };
+  if constexpr (!allocator_is_always_equal_v<Alloc>) {
+    vtable.move = +[](const Alloc& alloc, small_buffer_storage& source,
+                      small_buffer_storage& destination) {
+      if constexpr (std::is_move_constructible_v<I>) {
+        operations::move_construct(alloc, source, destination);
+      } else {
+        std::unreachable();
+      }
+    };
+  }
 
   // Not limited to move constructible interfaces: copy assignment
   // relocates a copy into place.
@@ -127,10 +142,12 @@ consteval owning_vtable<I, Alloc> make_null_owning_vtable() {
                     small_buffer_storage& destination) {
     destination.pointer_ = nullptr;
   };
-  result.move = +[](const Alloc&, small_buffer_storage&,
-                    small_buffer_storage& destination) {
-    destination.pointer_ = nullptr;
-  };
+  if constexpr (!allocator_is_always_equal_v<Alloc>) {
+    result.move = +[](const Alloc&, small_buffer_storage&,
+                      small_buffer_storage& destination) {
+      destination.pointer_ = nullptr;
+    };
+  }
   result.relocate = +[](const Alloc&, small_buffer_storage&,
                         small_buffer_storage& destination) noexcept {
     destination.pointer_ = nullptr;

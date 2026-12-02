@@ -243,7 +243,7 @@ sub      rsp, 8
 mov      rax, QWORD PTR [rbx]
 vmovdqu  XMMWORD PTR [rdi], xmm0
 mov      rdi, rbx
-call     QWORD PTR [rax+56]          ; relocate entry for the stored type
+call     QWORD PTR [rax+48]          ; relocate entry for the stored type
 mov      rax, QWORD PTR [rbx]
 mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
 mov      QWORD PTR [rbp+0], rax
@@ -280,12 +280,12 @@ move constructor, so a move has to run that constructor through the vtable.
 | --------------------------------- | ---------- | ------- |
 | `sizeof` owner                    | 32         | 24      |
 | `sizeof` view                     | 16         | 16      |
-| Table for a stored type, bytes    | 80 + 32    | 40      |
+| Table for a stored type, bytes    | 72 + 32    | 40      |
 | Table for a viewed type, bytes    | 32         | 24      |
-| Functions for a stored type       | 10         | 5       |
+| Functions for a stored type       | 9          | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 100        | 88      |
-| Code for `Polygon`, bytes         | 185        | 106     |
+| Code for `Circle`, bytes          | 91         | 88      |
+| Code for `Polygon`, bytes         | 132        | 106     |
 
 **Different.** By design:
 
@@ -294,7 +294,10 @@ move constructor, so a move has to run that constructor through the vtable.
   three members. A facade has to ask for run-time type information, and can
   ask for a buffer of another size than two pointers.
 - `protocol` has nowhere to state how a stored type relocates, so its vtable
-  has entries that run the move constructor of an object in the buffer.
+  has an entry that runs the move constructor of an object in the buffer.
+- `protocol` is allocator-aware. With an allocator that is not always equal,
+  its vtable has a second entry, which moves an object that cannot change
+  owner. The default allocator does not need it.
 - A `protocol_view` can be made from any `protocol`, so a `protocol` emits
   what a view needs for every type it stores. `proxy` emits it only for a
   type that is viewed. `Circle` is viewed in these cases and `Polygon` is
@@ -304,15 +307,14 @@ By implementation:
 
 - The buffer of `protocol` is three pointers, which the proposal leaves open.
   The owner is one pointer larger for it.
-- The owning vtable has ten entries. Besides the three members, destroy and
-  copy, it has separate entries for move and relocate, the `type_info` for
-  `target_type` and `protocol_cast`, which are not in
-  [DRAFT.md](../../DRAFT.md), a pointer to the view vtable, and where the
-  object is stored.
+- The owning vtable has nine entries. Besides the three members, destroy,
+  copy and relocate, it has the `type_info` for `target_type` and
+  `protocol_cast`, which are not in [DRAFT.md](../../DRAFT.md), a pointer to
+  the view vtable, and where the object is stored.
 - What a view needs is a second vtable with entries of its own, which take
   the address of the object instead of the address of the storage.
 - A valueless `protocol` points to vtables of its own, emitted once for each
-  interface with their four entries. An empty `proxy` holds a null pointer.
+  interface with their three entries. An empty `proxy` holds a null pointer.
 - `proxy` holds a table of one or two entries inside the `proxy` instead of
   pointing to it, which saves a load on each call. `Shape` has too many
   entries for that.

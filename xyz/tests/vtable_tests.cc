@@ -5,6 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <memory>
 #include <meta>
 #include <stdexcept>
 #include <string>
@@ -12,7 +14,9 @@
 #include <vector>
 
 #include "xyz/detail/name_mangling.hh"
+#include "xyz/detail/owning_vtable.hh"
 #include "xyz/detail/vtable.hh"
+#include "xyz/tests/tracking_allocator.h"
 
 namespace xyz::tests {
 namespace {
@@ -57,6 +61,27 @@ TEST(VtableTest, ThrowingInterfaceMemberGetsANonNoexceptVtableEntry) {
       typename[:type_of(vtable_entry_for<^^vtable_t<ThrowingInterface>,
                                          ^^ThrowingInterface::f>()):];
   static_assert(!std::is_nothrow_invocable_v<EntryType, const void*, int>);
+}
+
+template <typename Vtable>
+concept has_move_entry = requires(const Vtable& vtable) { vtable.move; };
+
+// A `protocol` whose allocator is always equal takes the object of the
+// `protocol` it moves from, so it never calls a move entry.
+TEST(VtableTest, AlwaysEqualAllocatorHasNoMoveEntry) {
+  using Vtable =
+      xyz::detail::owning_vtable<NoexceptInterface, std::allocator<std::byte>>;
+  static_assert(!has_move_entry<Vtable>);
+}
+
+TEST(VtableTest, AllocatorThatMayDifferHasAMoveEntry) {
+  using Vtable = xyz::detail::owning_vtable<NoexceptInterface,
+                                            TrackingAllocator<std::byte>>;
+  static_assert(has_move_entry<Vtable>);
+  // Without the entry the vtable is smaller.
+  static_assert(sizeof(Vtable) >
+                sizeof(xyz::detail::owning_vtable<NoexceptInterface,
+                                                  std::allocator<std::byte>>));
 }
 
 }  // namespace
