@@ -845,6 +845,21 @@ TEST(ReflectionProtocolViewTest, MovedFromTargetType) {
   // NOLINTEND(bugprone-use-after-move,hicpp-invalid-access-moved)
 }
 
+TEST(ReflectionProtocolViewTest, ConstMovedFromTargetType) {
+  struct Interface {};
+
+  struct Conforming {};
+
+  protocol<Interface> movedFrom{Conforming{}};
+  auto _ = std::move(movedFrom);
+
+  // NOLINTBEGIN(bugprone-use-after-move,hicpp-invalid-access-moved): the test
+  // exercises the moved-from state on purpose.
+  protocol_view<const Interface> pv(std::as_const(movedFrom));
+  EXPECT_EQ(target_type(pv), typeid(void));
+  // NOLINTEND(bugprone-use-after-move,hicpp-invalid-access-moved)
+}
+
 TEST(ReflectionProtocolTest, SelfSwapKeepsTheObject) {
   struct Interface {
     int value() const;
