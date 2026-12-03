@@ -215,8 +215,7 @@ ret
 ```
 
 **Same.** Each stores the table pointer and the radius. Constructing a
-`Polygon` is `operator new`, the copy, and two stores in both; the first
-store of `protocol` also writes a null pointer, before it allocates.
+`Polygon` is `operator new`, the copy, and two stores in both.
 
 Copy is one indirect call through the table in both, and destruction is one
 indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
@@ -232,20 +231,19 @@ Owner move(Owner&& owner) { return std::move(owner); }
 ```asm
 ; protocol
 push     rbp
-mov      rbp, rsi
 lea      rdx, [rdi+8]
-lea      rsi, [rsi+8]
+mov      rbp, rdi
 push     rbx
-mov      rbx, rdi
+mov      rbx, rsi
+lea      rsi, [rsi+8]
 sub      rsp, 8
 mov      rax, QWORD PTR [rsi-8]
-mov      QWORD PTR [rdi+8], 0
 mov      QWORD PTR [rdi], rax
-mov      rdi, rbp
+mov      rdi, rbx
 call     QWORD PTR [rax+48]          ; relocate entry for the stored type
-mov      QWORD PTR [rbp+0], OFFSET null_owning_vtable<Shape>
+mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
 add      rsp, 8
-mov      rax, rbx
+mov      rax, rbp
 pop      rbx
 pop      rbp
 ret
@@ -281,8 +279,8 @@ move constructor, so a move has to run that constructor through the vtable.
 | Table for a viewed type, bytes    | 32         | 24      |
 | Functions for a stored type       | 9          | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 91         | 88      |
-| Code for `Polygon`, bytes         | 132        | 106     |
+| Code for `Circle`, bytes          | 77         | 88      |
+| Code for `Polygon`, bytes         | 112        | 106     |
 
 **Different.** Each cause is listed below with the reason for it and what the
 alternative would cost. #537 tracks the ones that are choices of this
@@ -342,11 +340,6 @@ By implementation, for something in return:
 
 By implementation, for nothing in return:
 
-- `small_buffer_storage` holds a null pointer whenever it holds no object,
-  and nothing reads it: the vtable says whether there is an object.
-  Constructing an allocated object stores a null pointer before it allocates,
-  the move constructor stores one before it relocates, and the destroy entry
-  for a buffered `Circle` is that one store where `proxy` has a bare `ret`.
 - The copy entry is there whatever the interface supports. An interface that
   cannot be copied still gets a function for every stored type, which
   nothing calls.

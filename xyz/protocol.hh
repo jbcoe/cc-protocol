@@ -154,6 +154,9 @@ class protocol
   // The address of the stored object, or null if valueless. During constant
   // evaluation every object is on the heap (see "xyz/detail/small_buffer.hh").
   constexpr void* xyz_protocol_object_address() noexcept {
+    if (xyz_protocol_vtable_->storage_kind == detail::storage_kind::none) {
+      return nullptr;
+    }
     if !consteval {
       if (xyz_protocol_vtable_->storage_kind == detail::storage_kind::buffer) {
         return xyz_protocol_storage_.buffer_.data();
@@ -163,6 +166,9 @@ class protocol
   }
 
   constexpr const void* xyz_protocol_object_address() const noexcept {
+    if (xyz_protocol_vtable_->storage_kind == detail::storage_kind::none) {
+      return nullptr;
+    }
     if !consteval {
       if (xyz_protocol_vtable_->storage_kind == detail::storage_kind::buffer) {
         return xyz_protocol_storage_.buffer_.data();
