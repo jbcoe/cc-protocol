@@ -35,8 +35,11 @@ inline constexpr std::size_t small_buffer_size = 3 * sizeof(void*);
 
 inline constexpr std::size_t small_buffer_alignment = alignof(void*);
 
+// Holds the object or a pointer to it. A storage with no object is empty, and
+// what it then contains is unspecified: the vtable of a `protocol`, not its
+// storage, says whether there is an object.
 union small_buffer_storage {
-  void* pointer_ = nullptr;
+  void* pointer_;
   alignas(
       small_buffer_alignment) std::array<std::byte, small_buffer_size> buffer_;
 };
@@ -167,14 +170,13 @@ struct small_buffer_operations {
     return static_cast<const T*>(storage.pointer_);
   }
 
-  // Destroys the stored object and leaves `storage` empty.
+  // Destroys the stored object, which leaves `storage` empty.
   static constexpr void destroy(const Alloc& alloc,
                                 small_buffer_storage& storage) noexcept {
     if !consteval {
       if constexpr (fits) {
         rebound_allocator rebound{alloc};
         rebound_traits::destroy(rebound, object(storage));
-        storage.pointer_ = nullptr;
         return;
       }
     }
@@ -183,7 +185,6 @@ struct small_buffer_operations {
     T* stored = static_cast<T*>(storage.pointer_);
     rebound_traits::destroy(rebound, stored);
     rebound_traits::deallocate(rebound, stored, 1);
-    storage.pointer_ = nullptr;
   }
 
   static constexpr void copy_construct(const Alloc& alloc,
@@ -212,11 +213,10 @@ struct small_buffer_operations {
         construct_in_buffer(alloc, destination, std::move(*source_object));
         rebound_allocator rebound{alloc};
         rebound_traits::destroy(rebound, source_object);
-        source.pointer_ = nullptr;
         return;
       }
     }
-    destination.pointer_ = std::exchange(source.pointer_, nullptr);
+    destination.pointer_ = source.pointer_;
   }
 
  private:
