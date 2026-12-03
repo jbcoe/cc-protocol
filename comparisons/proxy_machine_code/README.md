@@ -279,8 +279,8 @@ move constructor, so a move has to run that constructor through the vtable.
 | Table for a viewed type, bytes    | 32         | 24      |
 | Functions for a stored type       | 10         | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 86         | 88      |
-| Code for `Polygon`, bytes         | 165        | 106     |
+| Code for `Circle`, bytes          | 79         | 88      |
+| Code for `Polygon`, bytes         | 114        | 106     |
 
 **Different.** Each cause is listed below with the reason for it and what the
 alternative would cost. #537 tracks the ones that are choices of this
@@ -339,8 +339,8 @@ By implementation, for something in return:
 By implementation, for nothing in return:
 
 - The move entry is there for every allocator. An allocator that is always
-  equal, such as the default, takes the object and never calls it, yet every
-  stored type gets a move function.
+  equal, such as the default, takes the object and never calls it, so its
+  function for every stored type is only a trap instruction.
 - The copy entry is there whatever the interface supports. An interface that
   cannot be copied still gets a function for every stored type, which
   nothing calls.

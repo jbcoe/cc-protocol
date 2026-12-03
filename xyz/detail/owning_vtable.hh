@@ -28,6 +28,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include <typeinfo>
 #include <utility>
 
+#include "xyz/detail/protocol_traits.hh"
 #include "xyz/detail/small_buffer.hh"
 #include "xyz/detail/vtable.hh"
 
@@ -88,11 +89,13 @@ consteval owning_vtable<I, Alloc> make_owning_vtable() {
     }
   };
 
-  // Move construction and assignment should only reach this
-  // if the interface is move constructible.
+  // Move construction and assignment should only reach this if the
+  // interface is move constructible and the two allocators differ, which
+  // allocators that are always equal never do.
   vtable.move = +[](const Alloc& alloc, small_buffer_storage& source,
                     small_buffer_storage& destination) {
-    if constexpr (std::is_move_constructible_v<I>) {
+    if constexpr (std::is_move_constructible_v<I> &&
+                  !allocator_is_always_equal_v<Alloc>) {
       operations::move_construct(alloc, source, destination);
     } else {
       std::unreachable();
