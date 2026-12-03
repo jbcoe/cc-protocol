@@ -328,8 +328,7 @@ By implementation, for something in return:
   object without knowing its type. `valueless_after_move` reads it too.
   Comparing the vtable pointer with the address of the valueless vtable would
   save that load, but a shared library built with hidden visibility has its
-  own copy of that vtable. `protocol_cast` also reads it, although it knows
-  the type.
+  own copy of that vtable.
 - A valueless `protocol` points to vtables of its own, emitted once for each
   interface, whose entries do nothing. In return copy, move and destroy do
   not test for a valueless `protocol`. An empty `proxy` holds a null pointer,
