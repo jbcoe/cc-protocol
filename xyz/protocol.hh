@@ -100,8 +100,8 @@ consteval bool is_protocol_conformant() {
   // assumed to be negligible at compile time.
   // TODO(jbcoe): Use set/map once there is library support for `constexpr`.
   // Calls `protocol_interface_function_infos` rather than reading
-  // `protocol_interface_functions_of` so that the rejection of a
-  // ref-qualified interface member is thrown from this function, where a
+  // `protocol_interface_functions_of` so that the rejection of an
+  // unsupported interface member is thrown from this function, where a
   // caller can catch it, instead of escaping a variable initializer.
   if constexpr (std::is_class_v<Candidate>) {
     auto interface_member_functions =
@@ -561,10 +561,10 @@ class protocol
 // ---------------------------------------------------------------------------
 // protocol_view<T>
 //
-// A non-owning reference with shallow const: every member function of `T` is
-// exposed as a const member function of the view, so `const protocol_view<T>`
-// does not restrict the interface. Use `protocol_view<const T>` to view a
-// const object.
+// A non-owning reference with shallow const: every member function of `T` that
+// can be called on an lvalue is exposed as a const member function of the view,
+// so `const protocol_view<T>` does not restrict the interface. Use
+// `protocol_view<const T>` to view a const object.
 // ---------------------------------------------------------------------------
 template <detail::is_valid_view_interface T>
 class protocol_view
@@ -676,7 +676,8 @@ class protocol_view
 // ---------------------------------------------------------------------------
 // protocol_view<const T>
 //
-// Views a const object `T` and exposes the const member functions.
+// Views a const object `T` and exposes the const member functions that can be
+// called on an lvalue.
 // ---------------------------------------------------------------------------
 template <detail::is_valid_interface T>
 class protocol_view<const T>
