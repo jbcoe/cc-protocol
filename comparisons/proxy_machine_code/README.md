@@ -15,9 +15,9 @@ size of every symbol, as GCC 16 from Ubuntu 26.04 generates them with
 `-std=c++26 -O2 -DNDEBUG -march=x86-64-v3`, the level of x86-64 that has AVX2.
 GCC trunk (17.0.0 20260906) generates the same code, and `-O3` changes only
 the order of a few instructions. The excerpts below follow that listing.
-[Compiler Explorer](https://godbolt.org/z/vbW6GPaEe) shows both side by side
-with a newer GCC trunk, whose code for `protocol` differs in one register move
-and the order of a few instructions.
+[Compiler Explorer](https://godbolt.org/z/EsEf5aEWq) shows both side by side
+with the `protocol` of `main` and a newer GCC trunk, whose code for `protocol`
+differs in one register move and the order of a few instructions.
 
 ## Summary
 
@@ -382,10 +382,11 @@ cp build/machine-code-listing/comparisons/proxy_machine_code/machine_code.md \
   comparisons/proxy_machine_code/
 ```
 
-The Compiler Explorer link is updated by hand. Compiler Explorer does not have
-`protocol`, so one pane holds `protocol_cases.cc` with every `#include "..."`
-replaced by the file it names. The other holds `proxy_cases.cc`, treated the
-same way, and takes proxy as a library. Both add `-std=c++26` to the flags
-above, and the `protocol` pane adds `-freflection`.
+The Compiler Explorer link is updated by hand when the cases change. One pane
+holds `protocol_cases.cc` and the other `proxy_cases.cc`, each with the
+headers of this directory in place of their `#include`. Both libraries come
+from Compiler Explorer: proxy 4.1.0, and the `protocol` of `main`, which
+Compiler Explorer clones every night. Both panes add `-std=c++26` to the
+flags above, and the `protocol` pane adds `-freflection`.
 
 `MODULE.bazel` and `CMakeLists.txt` pin the version of proxy.
