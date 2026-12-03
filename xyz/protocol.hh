@@ -390,10 +390,9 @@ class protocol
       xyz_protocol_vtable_->relocate(other.xyz_protocol_allocator_,
                                      other.xyz_protocol_storage_,
                                      xyz_protocol_storage_);
-    } else if constexpr (!detail::allocator_is_always_equal_v<Alloc>) {
+    } else {
       // Slow path: move construct, allocating with our allocator if the
-      // object is not stored in the small buffer. The vtable of an allocator
-      // that is always equal has no entry for it.
+      // object is not stored in the small buffer.
       xyz_protocol_vtable_->move(xyz_protocol_allocator_,
                                  other.xyz_protocol_storage_,
                                  xyz_protocol_storage_);
@@ -458,7 +457,7 @@ class protocol
       // Fast path: take the object.
       new_vtable->relocate(other.xyz_protocol_allocator_,
                            other.xyz_protocol_storage_, moved);
-    } else if constexpr (!detail::allocator_is_always_equal_v<Alloc>) {
+    } else {
       // Slow path: move construct with our allocator. Allocate first for
       // strong exception safety.
       new_vtable->move(xyz_protocol_allocator_, other.xyz_protocol_storage_,

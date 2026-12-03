@@ -563,7 +563,7 @@ cases::move(xyz::protocol<Shape, std::allocator<std::byte> >&&):
   14:   mov    rax,QWORD PTR [rsi-0x8]
   18:   mov    QWORD PTR [rdi],rax
   1b:   mov    rdi,rbx
-  1e:   call   QWORD PTR [rax+0x30]
+  1e:   call   QWORD PTR [rax+0x38]
   21:   mov    QWORD PTR [rbx],0x0
         24: R_X86_64_32S xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >
   28:   add    rsp,0x8
@@ -644,6 +644,9 @@ xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lamb
 xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
    0:   ret
 
+xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#2}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
+   0:   ret
+
 xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Circle>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&):
    0:   vmovsd xmm0,QWORD PTR [rsi]
    4:   vmovsd QWORD PTR [rdx],xmm0
@@ -677,6 +680,12 @@ xyz::detail::small_buffer_operations<Polygon, std::allocator<std::byte> >::reloc
    0:   mov    rax,QWORD PTR [rsi]
    3:   mov    QWORD PTR [rdx],rax
    6:   ret
+
+xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Circle>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
+   0:   ud2
+
+xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Polygon>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
+   0:   ud2
 
 _ZN3xyz6detail10trampolineIPDoFiPKNS0_20small_buffer_storageEENS0_21storage_object_accessI7PolygonSaISt4byteEEELDmfnNKS8_5sidesEvEEclES4_:
    0:   mov    rdi,QWORD PTR [rdi]
@@ -829,18 +838,18 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 
 |  | `protocol` | `proxy` |
 | --- | --- | --- |
-| Functions outside `cases` | 21 | 13 |
-| Their code, bytes | 192 | 194 |
-| Data, bytes | 361 | 104 |
+| Functions outside `cases` | 24 | 13 |
+| Their code, bytes | 197 | 194 |
+| Data, bytes | 385 | 104 |
 
 ### `protocol` symbols
 
 | Bytes | Kind | Symbol |
 | --- | --- | --- |
 | 122 | function | `cases::visible_polygon_area(Polygon const&)` |
-| 72 | data | `xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >` |
-| 72 | data | `xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Circle>` |
-| 72 | data | `xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>` |
+| 80 | data | `xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >` |
+| 80 | data | `xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Circle>` |
+| 80 | data | `xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>` |
 | 67 | function | `cases::make_polygon(Polygon const&)` |
 | 67 | function | `cases::visible_owner_area(double)` |
 | 64 | function | `cases::guarded_area(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
@@ -882,9 +891,12 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 | 3 | function | `_ZN3xyz6detail10trampolineIPDoFiPKNS0_20small_buffer_storageEENS0_21storage_object_accessI6CircleSaISt4byteEEELDmfnNKS8_5sidesEvEEclES4_` |
 | 3 | function | `_ZN3xyz6detail10trampolineIPDoFiPKvENS0_18view_object_accessI6CircleEELDmfnNKS7_5sidesEvEEclES3_` |
 | 3 | function | `cases::view_area(xyz::protocol_view<Shape>)` |
+| 2 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Circle>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
+| 2 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Polygon>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
 | 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)` |
 | 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)` |
 | 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
+| 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#2}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
 | 1 | function | `xyz::detail::small_buffer_operations<Circle, std::allocator<std::byte> >::destroy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)` |
 
 ### `proxy` symbols

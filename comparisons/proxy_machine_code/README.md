@@ -240,7 +240,7 @@ sub      rsp, 8
 mov      rax, QWORD PTR [rsi-8]
 mov      QWORD PTR [rdi], rax
 mov      rdi, rbx
-call     QWORD PTR [rax+48]          ; relocate entry for the stored type
+call     QWORD PTR [rax+56]          ; relocate entry for the stored type
 mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
 add      rsp, 8
 mov      rax, rbp
@@ -275,12 +275,12 @@ move constructor, so a move has to run that constructor through the vtable.
 | --------------------------------- | ---------- | ------- |
 | `sizeof` owner                    | 32         | 24      |
 | `sizeof` view                     | 16         | 16      |
-| Table for a stored type, bytes    | 72 + 32    | 40      |
+| Table for a stored type, bytes    | 80 + 32    | 40      |
 | Table for a viewed type, bytes    | 32         | 24      |
-| Functions for a stored type       | 9          | 5       |
+| Functions for a stored type       | 10         | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 77         | 88      |
-| Code for `Polygon`, bytes         | 112        | 106     |
+| Code for `Circle`, bytes          | 79         | 88      |
+| Code for `Polygon`, bytes         | 114        | 106     |
 
 **Different.** Each cause is listed below with the reason for it and what the
 alternative would cost. #537 tracks the ones that are choices of this
@@ -299,9 +299,7 @@ By design:
   constructor of an object in the buffer.
 - `protocol` is allocator-aware. An allocated object cannot change owner
   between two allocators that compare unequal, so moving it means allocating
-  again and running its move constructor, which is another entry. Only an
-  allocator that is not always equal has that entry: the vtable of the
-  default allocator does not.
+  again and running its move constructor, which is another entry.
 - A `protocol_view` can be made from any `protocol`, whose stored type is not
   known where the view is made, so a `protocol` emits what a view needs for
   every type it stores. `proxy` emits it only for a type that is viewed.
@@ -340,6 +338,9 @@ By implementation, for something in return:
 
 By implementation, for nothing in return:
 
+- The move entry is there for every allocator. An allocator that is always
+  equal, such as the default, takes the object and never calls it, so its
+  function for every stored type is only a trap instruction.
 - The copy entry is there whatever the interface supports. An interface that
   cannot be copied still gets a function for every stored type, which
   nothing calls.
