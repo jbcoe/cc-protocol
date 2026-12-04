@@ -207,11 +207,10 @@ class protocol
       throw bad_protocol_cast{};
     }
 
-    using pointer_type =
-        std::conditional_t<std::is_const_v<std::remove_reference_t<Protocol>>,
-                           const std::decay_t<T>*, std::decay_t<T>*>;
-    return std::forward_like<Protocol>(*std::launder(
-        static_cast<pointer_type>(operand.xyz_protocol_object_address())));
+    // The type is known here, and with it where the object is stored.
+    return std::forward_like<Protocol>(
+        *detail::small_buffer_operations<std::decay_t<T>, Alloc>::object(
+            operand.xyz_protocol_storage_));
   }
 
   template <typename T>
@@ -221,8 +220,8 @@ class protocol
       return nullptr;
     }
 
-    return std::launder(
-        static_cast<T*>(operand->xyz_protocol_object_address()));
+    return detail::small_buffer_operations<T, Alloc>::object(
+        operand->xyz_protocol_storage_);
   }
 
   template <typename T>
@@ -232,8 +231,8 @@ class protocol
       return nullptr;
     }
 
-    return std::launder(
-        static_cast<const T*>(operand->xyz_protocol_object_address()));
+    return detail::small_buffer_operations<T, Alloc>::object(
+        operand->xyz_protocol_storage_);
   }
 
   friend constexpr const std::type_info& target_type(
