@@ -329,8 +329,7 @@ By implementation, for something in return:
 - A valueless `protocol` points to vtables of its own, emitted once for each
   interface, whose entries do nothing. In return copy, move and destroy do
   not test for a valueless `protocol`. An empty `proxy` holds a null pointer,
-  and `proxy` tests for it. The entries depend only on the allocator, and
-  each interface emits them all the same.
+  and `proxy` tests for it.
 
 By implementation, for nothing in return:
 
