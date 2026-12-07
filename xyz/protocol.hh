@@ -257,20 +257,22 @@ class protocol
   template <typename T, typename... Args>
   constexpr explicit protocol(detail::construct_in_storage_t, const Alloc& a,
                               std::in_place_type_t<T>, Args&&... args)
-      : xyz_protocol_allocator_(a),
-        xyz_protocol_vtable_(&detail::owning_vtable_for<I, Alloc, T>) {
+      : xyz_protocol_vtable_(&detail::owning_vtable_for<I, Alloc, T>),
+        xyz_protocol_allocator_(a) {
     detail::small_buffer_operations<T, Alloc>::construct(
         xyz_protocol_allocator_, xyz_protocol_storage_,
         std::forward<Args>(args)...);
   }
 
-  [[no_unique_address]] Alloc xyz_protocol_allocator_;
+  // The owned object, or a pointer to it (see "xyz/detail/small_buffer.hh").
+  // Declared first: every vtable entry is passed the storage, which then has
+  // the address of the `protocol`.
+  detail::small_buffer_storage xyz_protocol_storage_;
 
   const detail::owning_vtable<I, Alloc>* xyz_protocol_vtable_ =
       &detail::null_owning_vtable<I, Alloc>;
 
-  // The owned object, or a pointer to it (see "xyz/detail/small_buffer.hh").
-  detail::small_buffer_storage xyz_protocol_storage_;
+  [[no_unique_address]] Alloc xyz_protocol_allocator_;
 
  public:
   using allocator_type = Alloc;
@@ -362,8 +364,8 @@ class protocol
   constexpr protocol(std::allocator_arg_t, const Alloc& a,
                      const protocol& other)
     requires std::is_copy_constructible_v<I>
-      : xyz_protocol_allocator_(a),
-        xyz_protocol_vtable_(other.xyz_protocol_vtable_) {
+      : xyz_protocol_vtable_(other.xyz_protocol_vtable_),
+        xyz_protocol_allocator_(a) {
     xyz_protocol_vtable_->copy(xyz_protocol_allocator_,
                                other.xyz_protocol_storage_,
                                xyz_protocol_storage_);
@@ -380,8 +382,8 @@ class protocol
       std::allocator_arg_t, const Alloc& a,
       protocol&& other) noexcept(detail::allocator_is_always_equal_v<Alloc>)
     requires std::is_move_constructible_v<I>
-      : xyz_protocol_allocator_(a),
-        xyz_protocol_vtable_(other.xyz_protocol_vtable_) {
+      : xyz_protocol_vtable_(other.xyz_protocol_vtable_),
+        xyz_protocol_allocator_(a) {
     if (detail::allocator_is_always_equal_v<Alloc> ||
         xyz_protocol_allocator_ == other.xyz_protocol_allocator_) {
       // Fast path: take the heap-allocated object, or move the object out of

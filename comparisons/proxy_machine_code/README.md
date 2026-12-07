@@ -71,10 +71,8 @@ double owner_area(const Owner& owner) { return owner.area(); }
 
 ```asm
 ; protocol
-mov  rax, QWORD PTR [rdi]        ; vtable
-add  rdi, 8                      ; address of the storage
-mov  rax, QWORD PTR [rax+8]      ; entry for area
-jmp  rax
+mov  rax, QWORD PTR [rdi+24]     ; vtable
+jmp  QWORD PTR [rax+8]           ; entry for area
 
 ; proxy
 mov  rax, QWORD PTR [rdi]        ; table
@@ -112,9 +110,9 @@ jmp  Polygon::area() const
 
 **Same.** Each makes two dependent loads and an indirect tail call, and each
 knows from the stored type alone whether the object is inline or allocated, so
-neither branches. `protocol` passes the entry the address of its storage and
-`proxy` passes the address of the whole `proxy`; the `add` is the only trace
-of that.
+neither branches. Each passes the entry the address it was called with: for
+`proxy` that is the whole `proxy`, and for `protocol` it is the storage,
+which is its first member.
 
 ## Call through a view
 
@@ -202,9 +200,9 @@ call to `sides` gets none. No entry has unwinding code of its own.
 
 ```asm
 ; protocol, make_circle
-mov     QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
+mov     QWORD PTR [rdi+24], OFFSET owning_vtable_for<Shape, Circle>
 mov     rax, rdi
-vmovsd  QWORD PTR [rdi+8], xmm0
+vmovsd  QWORD PTR [rdi], xmm0
 ret
 
 ; proxy, make_circle
@@ -231,17 +229,16 @@ Owner move(Owner&& owner) { return std::move(owner); }
 ```asm
 ; protocol
 push     rbp
-lea      rdx, [rdi+8]
+mov      rdx, rdi
 mov      rbp, rdi
 push     rbx
 mov      rbx, rsi
-lea      rsi, [rsi+8]
 sub      rsp, 8
-mov      rax, QWORD PTR [rsi-8]
-mov      QWORD PTR [rdi], rax
-mov      rdi, rbx
+mov      rax, QWORD PTR [rsi+24]
+mov      QWORD PTR [rdi+24], rax
+mov      rdi, rsi
 call     QWORD PTR [rax+56]          ; relocate entry for the stored type
-mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
+mov      QWORD PTR [rbx+24], OFFSET null_owning_vtable<Shape>
 add      rsp, 8
 mov      rax, rbp
 pop      rbx
