@@ -65,12 +65,14 @@ template <std::meta::info Member, typename Vtable, typename ProtocolObject,
 [[gnu::always_inline]] inline decltype(auto) call_through_vtable(
     [[maybe_unused]] ProtocolObject* protocol_object, const Vtable* vtable,
     Object object, Args&&... args) {
-  if constexpr (is_protocol_v<std::remove_cv_t<ProtocolObject>>) {
-    assert(!valueless_after_move(*protocol_object) &&
-           "cannot call member function of valueless protocol");
-  }
   constexpr std::meta::info vtable_entry =
       find_vtable_entry<^^Vtable, Member>();
+  if constexpr (is_protocol_v<std::remove_cv_t<ProtocolObject>>) {
+    // The entries of the valueless vtable are null, and the call loads this
+    // one anyway.
+    assert(vtable->[:vtable_entry:] != nullptr &&
+           "cannot call member function of valueless protocol");
+  }
   return vtable->[:vtable_entry:](object, std::forward<Args>(args)...);
 }
 
