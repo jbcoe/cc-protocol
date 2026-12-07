@@ -28,6 +28,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include <typeinfo>
 #include <utility>
 
+#include "xyz/detail/protocol_traits.hh"
 #include "xyz/detail/small_buffer.hh"
 #include "xyz/detail/vtable.hh"
 
@@ -43,7 +44,7 @@ namespace xyz::detail {
 // stored type, so each type's entries know where to find it without a branch.
 template <typename I, typename Alloc>
 struct owning_vtable : storage_vtable_t<I> {
-  // Destroys the object and leaves the storage empty.
+  // Destroys the object, which leaves the storage empty.
   void (*destroy)(const Alloc& alloc, small_buffer_storage& storage) noexcept;
   // Constructs a copy of the object in empty `destination`.
   void (*copy)(const Alloc& alloc, const small_buffer_storage& source,
@@ -88,11 +89,13 @@ consteval owning_vtable<I, Alloc> make_owning_vtable() {
     }
   };
 
-  // Move construction and assignment should only reach this
-  // if the interface is move constructible.
+  // Move construction and assignment should only reach this if the
+  // interface is move constructible and the two allocators differ, which
+  // allocators that are always equal never do.
   vtable.move = +[](const Alloc& alloc, small_buffer_storage& source,
                     small_buffer_storage& destination) {
-    if constexpr (std::is_move_constructible_v<I>) {
+    if constexpr (std::is_move_constructible_v<I> &&
+                  !allocator_is_always_equal_v<Alloc>) {
       operations::move_construct(alloc, source, destination);
     } else {
       std::unreachable();
@@ -123,18 +126,12 @@ consteval owning_vtable<I, Alloc> make_null_owning_vtable() {
   owning_vtable<I, Alloc> result{};
   result.xyz_protocol_typeid = &typeid(void);
   result.destroy = +[](const Alloc&, small_buffer_storage&) noexcept {};
-  result.copy = +[](const Alloc&, const small_buffer_storage&,
-                    small_buffer_storage& destination) {
-    destination.pointer_ = nullptr;
-  };
-  result.move = +[](const Alloc&, small_buffer_storage&,
-                    small_buffer_storage& destination) {
-    destination.pointer_ = nullptr;
-  };
+  result.copy =
+      +[](const Alloc&, const small_buffer_storage&, small_buffer_storage&) {};
+  result.move =
+      +[](const Alloc&, small_buffer_storage&, small_buffer_storage&) {};
   result.relocate = +[](const Alloc&, small_buffer_storage&,
-                        small_buffer_storage& destination) noexcept {
-    destination.pointer_ = nullptr;
-  };
+                        small_buffer_storage&) noexcept {};
   result.object_vtable = &null_view_vtable_for<I>;
   result.storage_kind = storage_kind::none;
   return result;

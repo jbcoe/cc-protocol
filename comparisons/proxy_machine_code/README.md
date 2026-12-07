@@ -71,10 +71,8 @@ double owner_area(const Owner& owner) { return owner.area(); }
 
 ```asm
 ; protocol
-mov  rax, QWORD PTR [rdi]        ; vtable
-add  rdi, 8                      ; address of the storage
-mov  rax, QWORD PTR [rax+8]      ; entry for area
-jmp  rax
+mov  rax, QWORD PTR [rdi+24]     ; vtable
+jmp  QWORD PTR [rax+8]           ; entry for area
 
 ; proxy
 mov  rax, QWORD PTR [rdi]        ; table
@@ -112,9 +110,9 @@ jmp  Polygon::area() const
 
 **Same.** Each makes two dependent loads and an indirect tail call, and each
 knows from the stored type alone whether the object is inline or allocated, so
-neither branches. `protocol` passes the entry the address of its storage and
-`proxy` passes the address of the whole `proxy`; the `add` is the only trace
-of that.
+neither branches. Each passes the entry the address it was called with: for
+`proxy` that is the whole `proxy`, and for `protocol` it is the storage,
+which is its first member.
 
 ## Call through a view
 
@@ -202,9 +200,9 @@ call to `sides` gets none. No entry has unwinding code of its own.
 
 ```asm
 ; protocol, make_circle
-mov     QWORD PTR [rdi], OFFSET owning_vtable_for<Shape, Circle>
+mov     QWORD PTR [rdi+24], OFFSET owning_vtable_for<Shape, Circle>
 mov     rax, rdi
-vmovsd  QWORD PTR [rdi+8], xmm0
+vmovsd  QWORD PTR [rdi], xmm0
 ret
 
 ; proxy, make_circle
@@ -215,8 +213,7 @@ ret
 ```
 
 **Same.** Each stores the table pointer and the radius. Constructing a
-`Polygon` is `operator new`, the copy, and two stores in both; `protocol` also
-stores a null pointer before it allocates.
+`Polygon` is `operator new`, the copy, and two stores in both.
 
 Copy is one indirect call through the table in both, and destruction is one
 indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
@@ -232,21 +229,16 @@ Owner move(Owner&& owner) { return std::move(owner); }
 ```asm
 ; protocol
 push     rbp
-mov      eax, OFFSET null_owning_vtable<Shape>
+mov      rdx, rdi
 mov      rbp, rdi
-lea      rdx, [rdi+8]
 push     rbx
 mov      rbx, rsi
-vmovq    xmm0, rax
-lea      rsi, [rsi+8]
 sub      rsp, 8
-mov      rax, QWORD PTR [rbx]
-vmovdqu  XMMWORD PTR [rdi], xmm0
-mov      rdi, rbx
+mov      rax, QWORD PTR [rsi+24]
+mov      QWORD PTR [rdi+24], rax
+mov      rdi, rsi
 call     QWORD PTR [rax+56]          ; relocate entry for the stored type
-mov      rax, QWORD PTR [rbx]
-mov      QWORD PTR [rbx], OFFSET null_owning_vtable<Shape>
-mov      QWORD PTR [rbp+0], rax
+mov      QWORD PTR [rbx+24], OFFSET null_owning_vtable<Shape>
 add      rsp, 8
 mov      rax, rbp
 pop      rbx
@@ -284,35 +276,73 @@ move constructor, so a move has to run that constructor through the vtable.
 | Table for a viewed type, bytes    | 32         | 24      |
 | Functions for a stored type       | 10         | 5       |
 | Functions for a viewed type       | 3          | 3       |
-| Code for `Circle`, bytes          | 100        | 88      |
-| Code for `Polygon`, bytes         | 185        | 106     |
+| Code for `Circle`, bytes          | 79         | 88      |
+| Code for `Polygon`, bytes         | 114        | 106     |
 
-**Different.** By design:
+**Different.** Each cause is listed below with the reason for it and what the
+alternative would cost. #537 tracks the ones that are choices of this
+implementation.
+
+By design:
 
 - A facade states what a `proxy` supports, and its table holds nothing else.
   `Shape` asks for copy, so the table has five entries: copy, destroy and the
   three members. A facade has to ask for run-time type information, and can
-  ask for a buffer of another size than two pointers.
-- `protocol` has nowhere to state how a stored type relocates, so its vtable
-  has entries that run the move constructor of an object in the buffer.
-- A `protocol_view` can be made from any `protocol`, so a `protocol` emits
-  what a view needs for every type it stores. `proxy` emits it only for a
-  type that is viewed. `Circle` is viewed in these cases and `Polygon` is
-  not, which is part of the difference in code size.
+  ask for a buffer of another size than two pointers. `protocol` has nowhere
+  to state any of this.
+- `protocol` has nowhere to state how a stored type relocates either, and it
+  stores in its buffer any type that fits and has a non-throwing move
+  constructor. Its vtable therefore has an entry that runs the move
+  constructor of an object in the buffer.
+- `protocol` is allocator-aware. An allocated object cannot change owner
+  between two allocators that compare unequal, so moving it means allocating
+  again and running its move constructor, which is another entry.
+- A `protocol_view` can be made from any `protocol`, whose stored type is not
+  known where the view is made, so a `protocol` emits what a view needs for
+  every type it stores. `proxy` emits it only for a type that is viewed.
+  `Circle` is viewed in these cases and `Polygon` is not, which is part of
+  the difference in code size.
 
-By implementation:
+By implementation, for something in return:
 
 - The buffer of `protocol` is three pointers, which the proposal leaves open.
-  The owner is one pointer larger for it.
-- The owning vtable has ten entries. Besides the three members, destroy and
-  copy, it has separate entries for move and relocate, the `type_info` for
-  `target_type` and `protocol_cast`, which are not in
-  [DRAFT.md](../../DRAFT.md), a pointer to the view vtable, and where the
-  object is stored.
+  The owner is one pointer larger for it. In return a type of three pointers,
+  such as a `std::vector`, is stored without an allocation.
+- Both vtables hold the `type_info` of the type, for `target_type` and
+  `protocol_cast`, which are not in [DRAFT.md](../../DRAFT.md). Every stored
+  type emits its `typeinfo` for it. Taking the entry out means taking the two
+  functions out, or making them something an interface asks for.
 - What a view needs is a second vtable with entries of its own, which take
-  the address of the object instead of the address of the storage.
+  the address of the object instead of the address of the storage. In return
+  a view passed by value is called with one load and a tail call. With one
+  set of entries, either a view would pass the address of something that
+  holds the object's address, as a `proxy_view` does, or every call through
+  an owner would first find the object. For a type stored in the buffer the
+  two sets of entries are the same instructions, because the storage and the
+  object have the same address, but they are still two sets of functions.
+- The owning vtable records where the object is stored: in the buffer,
+  allocated, or nowhere. Making a view from a `protocol` reads it to find the
+  object without knowing its type. `valueless_after_move` reads it too.
+  Comparing the vtable pointer with the address of the valueless vtable would
+  save that load, but a shared library built with hidden visibility has its
+  own copy of that vtable.
 - A valueless `protocol` points to vtables of its own, emitted once for each
-  interface with their four entries. An empty `proxy` holds a null pointer.
+  interface, whose entries do nothing. In return copy, move and destroy do
+  not test for a valueless `protocol`. An empty `proxy` holds a null pointer,
+  and `proxy` tests for it. The entries depend only on the allocator, and
+  each interface emits them all the same.
+
+By implementation, for nothing in return:
+
+- The move entry is there for every allocator. An allocator that is always
+  equal, such as the default, takes the object and never calls it, so its
+  function for every stored type is only a trap instruction.
+- The copy entry is there whatever the interface supports. An interface that
+  cannot be copied still gets a function for every stored type, which
+  nothing calls.
+
+By the implementation of `proxy`:
+
 - `proxy` holds a table of one or two entries inside the `proxy` instead of
   pointing to it, which saves a load on each call. `Shape` has too many
   entries for that.
