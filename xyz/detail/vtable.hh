@@ -67,13 +67,13 @@ template <std::meta::info Member, typename Vtable, typename ProtocolObject,
     Object object, Args&&... args) {
   constexpr std::meta::info vtable_entry =
       find_vtable_entry<^^Vtable, Member>();
+  const auto entry = vtable->[:vtable_entry:];
   if constexpr (is_protocol_v<std::remove_cv_t<ProtocolObject>>) {
-    // The entries of the valueless vtable are null, and the call loads this
-    // one anyway.
-    assert(vtable->[:vtable_entry:] != nullptr &&
+    // The entries of the valueless vtable are null.
+    assert(entry != nullptr &&
            "cannot call member function of valueless protocol");
   }
-  return vtable->[:vtable_entry:](object, std::forward<Args>(args)...);
+  return entry(object, std::forward<Args>(args)...);
 }
 
 // Returns a list of data_member_spec values, one for each member function
