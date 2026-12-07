@@ -58,19 +58,24 @@ consteval bool is_forwarded_member_function(
       return true;
     case const_policy::only_const:
       // `protocol_view<const T>` forwards only const-qualified member
-      // functions.
-      return is_const(member);
+      // functions that can be called on an lvalue.
+      return is_const(member) && !is_rvalue_reference_qualified(member);
     case const_policy::constify:
       // `protocol_view<T>` is a view type: overload resolution through
       // a const and non-const access path must yield the same result.
       // A const-qualified member function is only given a forwarding wrapper if
       // no non-const-qualified member with the same name and parameters exists.
       // (Aside: Oh the double negatives! If only `mutable` was the keyword.)
-      if (!is_const(member)) {
+      // The viewed object is an lvalue, so `&&` members are neither forwarded
+      // nor preferred to a const-qualified member.
+      if (is_rvalue_reference_qualified(member)) {
+        return false;
+      } else if (!is_const(member)) {
         return true;
       } else {
         return std::ranges::none_of(members, [&](std::meta::info other) {
-          return member != other && same_name_and_parameters(member, other);
+          return member != other && !is_rvalue_reference_qualified(other) &&
+                 same_name_and_parameters(member, other);
         });
       }
   }
