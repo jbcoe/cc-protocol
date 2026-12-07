@@ -31,14 +31,16 @@ and the order of a few instructions.
 | Construction                            | Same                   |                           |
 | Copy and destruction                    | Same                   |                           |
 | Move                                    | Different              | Design                    |
+| Cast to the stored type                 | Different              | Implementation            |
+| The stored type                         | Same                   |                           |
 | Object and table sizes                  | Different              | Design and implementation |
 
 The two libraries dispatch in the same way: the wrapper holds a pointer to a
 static table of function pointers, one table for each conforming type, and each
 entry is a small function that finds the object and calls the member. Where
 the generated code differs, it is because `proxy` moves by copying bytes,
-because `proxy_view` is a `proxy`, and because `protocol` keeps more in its
-table.
+because `proxy_view` is a `proxy`, because `proxy` casts with a call through
+its table, and because `protocol` keeps more in its table.
 
 ## The interface and the types
 
@@ -60,6 +62,20 @@ struct Shape : pro::facade_builder   // proxy
 `Circle` is one `double` and defines its members inline; both libraries store
 it inside the wrapper. `Polygon` is six `double`s with members defined in
 another translation unit; both libraries allocate it.
+
+A `proxy` knows the type it stores only for a facade that asks, so the cases
+of [The stored type](#the-stored-type) have a facade of their own. Every
+other case, and every size below, is of `Shape`.
+
+```c++
+using TypedOwner = Owner;            // protocol
+
+struct TypedShape : pro::facade_builder   // proxy
+    ::add_facade<Shape>
+    ::add_skill<pro::skills::rtti>
+    ::build {};
+using TypedOwner = pro::proxy<TypedShape>;
+```
 
 ## Call through an owner
 
@@ -266,6 +282,80 @@ and `make_proxy` allocates any type that cannot. A move needs no call.
 `protocol` stores in its buffer any type that fits and has a non-throwing
 move constructor, so a move has to run that constructor through the vtable.
 
+## The stored type
+
+Neither `protocol_cast` nor `target_type` is in [DRAFT.md](../../DRAFT.md).
+
+```c++
+const std::type_info& stored_type(const TypedOwner& owner) {
+  return target_type(owner);              // proxy: proxy_typeid(*owner)
+}
+Circle* cast_to_circle(TypedOwner& owner) {
+  return protocol_cast<Circle>(&owner);   // proxy: proxy_cast<Circle>(&*owner)
+}
+```
+
+```asm
+; protocol, stored_type
+mov  rax, QWORD PTR [rdi+24]     ; vtable
+mov  rax, QWORD PTR [rax]        ; type_info of the stored type
+ret
+
+; proxy, stored_type
+mov  rax, QWORD PTR [rdi]        ; table
+mov  rax, QWORD PTR [rax+64]     ; type_info of the stored type
+ret
+```
+
+**Same.** Each table holds a pointer to the `type_info`.
+
+```asm
+; protocol, cast_to_circle
+mov  rax, QWORD PTR [rdi+24]     ; vtable
+mov  rdx, rdi
+mov  rax, QWORD PTR [rax]        ; type_info of the stored type
+mov  rdi, QWORD PTR [rax+8]      ; its name
+cmp  rdi, OFFSET typeinfo name for Circle
+je   .same
+...                              ; otherwise compare the names with strcmp
+.same:
+mov  rax, rdx                    ; the storage, which holds the Circle
+ret
+
+; proxy, cast_to_circle
+sub      rsp, 56
+mov      rdx, QWORD PTR [rdi]              ; table
+mov      QWORD PTR [rsp+8], 0              ; the result
+lea      rax, [rsp+8]
+sub      rsp, 32
+mov      QWORD PTR [rsp+48], OFFSET typeinfo for Circle
+mov      QWORD PTR [rsp+56], 1             ; by address, and not to const
+mov      QWORD PTR [rsp+64], rax
+vmovdqa  xmm0, XMMWORD PTR [rsp+48]
+mov      QWORD PTR [rsp+16], rax
+vmovdqu  XMMWORD PTR [rsp], xmm0           ; pass what the cast asks for
+call     QWORD PTR [rdx+40]                ; cast entry for the stored type
+mov      rax, QWORD PTR [rsp+40]
+add      rsp, 88
+ret
+```
+
+**Different.** `protocol` compares where the cast is written. The type cast
+to says where the object is stored, and a `Circle` is in the storage itself,
+so a match returns the address the cast was given. For `proxy` a cast is a
+member of the facade like any other, which is what `pro::skills::rtti` adds,
+so it is an indirect call to a function emitted for each stored type. That
+function makes the same comparison and writes the object's address through a
+pointer. One entry serves casts to a reference, to a pointer and to a value,
+so the call passes a description of the cast on the stack.
+
+`protocol` pays for the two functions in every interface: a pointer in each
+of its two vtables, and the `typeinfo` of every stored type. `proxy` pays in
+a facade that asks. The table of `TypedShape` is 72 bytes where that of
+`Shape` is 40: three cast entries, for an lvalue, a const lvalue and an
+rvalue, and the `type_info`. Each stored type has a function for each cast
+entry.
+
 ## Object and table sizes
 
 |                                   | `protocol` | `proxy` |
@@ -281,7 +371,8 @@ move constructor, so a move has to run that constructor through the vtable.
 
 **Different.** Each cause is listed below with the reason for it and what the
 alternative would cost. #537 tracks the ones that are choices of this
-implementation.
+implementation. The totals in the listing also count what `TypedShape`
+emits for `proxy`.
 
 By design:
 
