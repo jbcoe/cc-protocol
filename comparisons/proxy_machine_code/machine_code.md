@@ -628,22 +628,22 @@ _ZN3xyz6detail10trampolineIPDoFiPKvENS0_18view_object_accessI6CircleEELDmfnNKS7_
    0:   xor    eax,eax
    2:   ret
 
-xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&):
-   0:   ret
-
-xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&):
-   0:   ret
-
-xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
-   0:   ret
-
-xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#2}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
-   0:   ret
-
 xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Circle>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&):
    0:   vmovsd xmm0,QWORD PTR [rsi]
    4:   vmovsd QWORD PTR [rdx],xmm0
    8:   ret
+
+xyz::detail::valueless_operations<std::allocator<std::byte> >::destroy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&):
+   0:   ret
+
+xyz::detail::valueless_operations<std::allocator<std::byte> >::copy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&):
+   0:   ret
+
+xyz::detail::valueless_operations<std::allocator<std::byte> >::move(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
+   0:   ret
+
+xyz::detail::valueless_operations<std::allocator<std::byte> >::relocate(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&):
+   0:   ret
 
 xyz::detail::small_buffer_operations<Circle, std::allocator<std::byte> >::destroy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&):
    0:   ret
@@ -886,11 +886,11 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 | 3 | function | `cases::view_area(xyz::protocol_view<Shape>)` |
 | 2 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Circle>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
 | 2 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Polygon>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
-| 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)` |
-| 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)` |
-| 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
-| 1 | function | `xyz::detail::make_null_owning_vtable<Shape, std::allocator<std::byte> >()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)#2}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
 | 1 | function | `xyz::detail::small_buffer_operations<Circle, std::allocator<std::byte> >::destroy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)` |
+| 1 | function | `xyz::detail::valueless_operations<std::allocator<std::byte> >::copy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)` |
+| 1 | function | `xyz::detail::valueless_operations<std::allocator<std::byte> >::destroy(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&)` |
+| 1 | function | `xyz::detail::valueless_operations<std::allocator<std::byte> >::move(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
+| 1 | function | `xyz::detail::valueless_operations<std::allocator<std::byte> >::relocate(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage&, xyz::detail::small_buffer_storage&)` |
 
 ### `proxy` symbols
 

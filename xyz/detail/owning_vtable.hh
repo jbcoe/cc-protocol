@@ -117,21 +117,36 @@ template <typename I, typename Alloc, typename T>
 inline constexpr owning_vtable<I, Alloc> owning_vtable_for =
     make_owning_vtable<I, Alloc, std::decay_t<T>>();
 
+// The ownership entries of a valueless protocol, which has no object. They
+// do not depend on the interface, so every interface shares them.
+template <typename Alloc>
+struct valueless_operations {
+  static constexpr void destroy(const Alloc&, small_buffer_storage&) noexcept {}
+
+  static constexpr void copy(const Alloc&, const small_buffer_storage&,
+                             small_buffer_storage&) {}
+
+  static constexpr void move(const Alloc&, small_buffer_storage&,
+                             small_buffer_storage&) {}
+
+  static constexpr void relocate(const Alloc&, small_buffer_storage&,
+                                 small_buffer_storage&) noexcept {}
+};
+
 // A no-op vtable that is the stand-in for a nullptr vtable. Prevents
 // redundant null checks in the special member functions. The member
 // function entries are left null: calling a member function on a
 // valueless protocol is a precondition violation.
 template <typename I, typename Alloc>
 consteval owning_vtable<I, Alloc> make_null_owning_vtable() {
+  using operations = valueless_operations<Alloc>;
+
   owning_vtable<I, Alloc> result{};
   result.xyz_protocol_typeid = &typeid(void);
-  result.destroy = +[](const Alloc&, small_buffer_storage&) noexcept {};
-  result.copy =
-      +[](const Alloc&, const small_buffer_storage&, small_buffer_storage&) {};
-  result.move =
-      +[](const Alloc&, small_buffer_storage&, small_buffer_storage&) {};
-  result.relocate = +[](const Alloc&, small_buffer_storage&,
-                        small_buffer_storage&) noexcept {};
+  result.destroy = &operations::destroy;
+  result.copy = &operations::copy;
+  result.move = &operations::move;
+  result.relocate = &operations::relocate;
   result.object_vtable = &null_view_vtable_for<I>;
   result.storage_kind = storage_kind::none;
   return result;
