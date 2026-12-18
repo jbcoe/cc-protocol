@@ -630,6 +630,7 @@ TEST(ReflectionProtocolViewTest, ConversionFunctionsOfMixedConstnessRejected) {
   EXPECT_EQ(from_const_view, 2);
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ReflectionProtocolViewTest,
      ExplicitConversionFunctionsOfMixedConstnessRejected) {
   struct Interface {
@@ -637,10 +638,9 @@ TEST(ReflectionProtocolViewTest,
     operator int();
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(view_wrappers_reject<Interface>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 // A target with a const and a non-const conversion function counts as
 // non-const, as only the non-const one is forwarded by `protocol_view<I>`.

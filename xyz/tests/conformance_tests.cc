@@ -208,6 +208,7 @@ TEST(ConformsToTest, NonNoexceptInterfaceAcceptsNoexceptCandidate) {
   static_assert(is_protocol_conformant<Interface, NoexceptCandidate>());
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, RefQualifiedInterfaceMembersAreRejected) {
   struct LvalueRefInterface {
     void f() &;
@@ -229,7 +230,6 @@ TEST(ConformsToTest, RefQualifiedInterfaceMembersAreRejected) {
     void f();
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<LvalueRefInterface,
                                           MatchingLvalueRefCandidate>());
   static_assert(
@@ -238,9 +238,10 @@ TEST(ConformsToTest, RefQualifiedInterfaceMembersAreRejected) {
                                           MatchingRvalueRefCandidate>());
   static_assert(
       conformance_check_rejects<RvalueRefInterface, UnqualifiedCandidate>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, UnsupportedOperatorsAreRejected) {
   struct EqualsInterface {
     EqualsInterface& operator=(int);
@@ -252,11 +253,10 @@ TEST(ConformsToTest, UnsupportedOperatorsAreRejected) {
 
   struct Candidate {};
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<EqualsInterface, Candidate>());
   static_assert(conformance_check_rejects<CoAwaitInterface, Candidate>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 // A local class cannot define a friend function, so the types with hidden
 // friends for the tests below live at namespace scope. Nothing calls the
@@ -295,6 +295,7 @@ TEST(ConformsToTest, ComparisonOperatorsAreRequiredOfCandidates) {
   static_assert(!is_protocol_conformant<SpaceshipInterface, EmptyCandidate>());
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, ComparisonWithInterfaceTypeOperandIsRejected) {
   struct ReferenceOperandInterface {
     bool operator==(const ReferenceOperandInterface& rhs) const;
@@ -309,12 +310,11 @@ TEST(ConformsToTest, ComparisonWithInterfaceTypeOperandIsRejected) {
     std::strong_ordering operator<=>(ValueOperandInterface rhs) const;
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(
       conformance_check_rejects<ReferenceOperandInterface, Candidate>());
   static_assert(conformance_check_rejects<ValueOperandInterface, Candidate>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 struct HiddenFriendComparisonInterface {
   int f() const;
@@ -335,6 +335,7 @@ TEST(ConformsToTest, HiddenFriendComparisonOnInterfaceIsIgnored) {
       is_protocol_conformant<HiddenFriendComparisonInterface, Candidate>());
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, DefaultedComparisonOperatorsAreRejected) {
   struct DefaultedEqualsInterface {
     int f() const;
@@ -350,13 +351,12 @@ TEST(ConformsToTest, DefaultedComparisonOperatorsAreRejected) {
     int f() const;
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(
       conformance_check_rejects<DefaultedEqualsInterface, Candidate>());
   static_assert(
       conformance_check_rejects<DefaultedSpaceshipInterface, Candidate>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 TEST(ConformsToTest, UnaryAmpersandInterfaceMemberIsRejected) {
   struct UnaryAmpersandInterface {
@@ -472,12 +472,12 @@ struct InterfaceWithConstructorAndStaticTemplates {
   int f() const;
 };
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, InterfaceMemberFunctionTemplatesAreRejected) {
   struct Candidate {
     int f() const { return 0; }
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<InterfaceWithMemberFunctionTemplate,
                                           Candidate>());
   static_assert(
@@ -490,8 +490,8 @@ TEST(ConformsToTest, InterfaceMemberFunctionTemplatesAreRejected) {
   static_assert(
       conformance_check_rejects<InterfaceWithMemberFunctionTemplate,
                                 InterfaceWithMemberFunctionTemplate>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 TEST(ConformsToTest, InterfaceConstructorAndStaticTemplatesAreIgnored) {
   struct Candidate {
@@ -527,6 +527,7 @@ TEST(ConformsToTest, InterfaceAllocationOperatorsAreIgnored) {
       1);
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, PlaceholderConversionFunctionsOnAnInterfaceAreRejected) {
   struct AutoInterface {
     int f() const;
@@ -544,7 +545,6 @@ TEST(ConformsToTest, PlaceholderConversionFunctionsOnAnInterfaceAreRejected) {
     operator int() const { return 1; }
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<AutoInterface, Candidate>());
   static_assert(conformance_check_rejects<DecltypeAutoInterface, Candidate>());
   // A candidate with the same function is rejected too: the interface is at
@@ -559,8 +559,8 @@ TEST(ConformsToTest, PlaceholderConversionFunctionsOnAnInterfaceAreRejected) {
   static_assert(
       conformance_rejection_message_contains<DecltypeAutoInterface, Candidate>(
           "operator decltype(auto)"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 TEST(ConformsToTest, PrivatePlaceholderConversionFunctionIsIgnored) {
   class Interface {
@@ -620,6 +620,7 @@ TEST(ConformsToTest, OtherPlaceholderFunctionsWithoutABodyAreLost) {
   static_assert(is_protocol_conformant<Interface, Candidate>());
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, ExplicitObjectInterfaceMembersAreRejected) {
   struct ExplicitObjectInterface {
     int f(this const ExplicitObjectInterface&);
@@ -629,11 +630,10 @@ TEST(ConformsToTest, ExplicitObjectInterfaceMembersAreRejected) {
     int f() const { return 0; }
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(
       conformance_check_rejects<ExplicitObjectInterface, Candidate>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 struct FirstOperand {};
 
@@ -686,6 +686,7 @@ struct InterfaceWithEnumerationAlias {
   int f() const;
 };
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, ReservedMemberNamesAreRejected) {
   struct SwapInterface {
     void swap(SwapInterface&) noexcept;
@@ -707,16 +708,16 @@ TEST(ConformsToTest, ReservedMemberNamesAreRejected) {
     int allocator_type() const { return 0; }
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<SwapInterface, Candidate>());
   static_assert(conformance_check_rejects<GetAllocatorInterface, Candidate>());
   static_assert(conformance_check_rejects<AllocatorTypeInterface, Candidate>());
   static_assert(
       conformance_rejection_message_contains<GetAllocatorInterface, Candidate>(
           "reserved member name 'get_allocator'"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, ReservedClassNamesAreRejected) {
   struct ProtocolInterface {
     int protocol() const;
@@ -732,17 +733,17 @@ TEST(ConformsToTest, ReservedClassNamesAreRejected) {
     int protocol_view() const { return 0; }
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<ProtocolInterface, Candidate>());
   static_assert(conformance_check_rejects<ProtocolViewInterface, Candidate>());
   static_assert(
       conformance_rejection_message_contains<ProtocolViewInterface, Candidate>(
           "reserved member name 'protocol_view'"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 // An interface's inherited member functions would be ignored, so an interface
 // with a base class is rejected.
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, InterfaceWithBaseClassIsRejected) {
   struct Base {
     void f();
@@ -777,7 +778,6 @@ TEST(ConformsToTest, InterfaceWithBaseClassIsRejected) {
     void h();
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<SingleBaseInterface, Candidate>());
   static_assert(conformance_check_rejects<MultipleBaseInterface, Candidate>());
   static_assert(conformance_check_rejects<BaseAndMemberInterface, Candidate>());
@@ -790,8 +790,8 @@ TEST(ConformsToTest, InterfaceWithBaseClassIsRejected) {
   static_assert(
       !conformance_rejection_message_contains<MultipleBaseInterface, Candidate>(
           "OtherBase"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 TEST(ConformsToTest, CandidateWithBaseClassIsNotRejected) {
   struct Interface {
@@ -809,6 +809,7 @@ TEST(ConformsToTest, CandidateWithBaseClassIsNotRejected) {
 
 // Only a non-static member function would be hidden, but the rule does not
 // depend on the kind of member.
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, ReservedNameIsRejectedWhateverTheMemberKind) {
   struct StaticMemberFunctionInterface {
     static void swap(StaticMemberFunctionInterface&,
@@ -855,7 +856,6 @@ TEST(ConformsToTest, ReservedNameIsRejectedWhateverTheMemberKind) {
     int f() const { return 0; }
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(
       conformance_check_rejects<StaticMemberFunctionInterface, Candidate>());
   static_assert(conformance_check_rejects<DataMemberInterface, Candidate>());
@@ -885,8 +885,8 @@ TEST(ConformsToTest, ReservedNameIsRejectedWhateverTheMemberKind) {
   static_assert(conformance_rejection_message_contains<AnonymousUnionInterface,
                                                        Candidate>(
       "reserved member name 'swap'"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 // A reserved name that is not the name of a public member of the interface
 // is not rejected.
@@ -1031,6 +1031,7 @@ TEST(ConformsToTest, InternalNamesOfProtocolArePrefixed) {
 #endif  // __clang__
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, RejectionMessageNamesTheMember) {
   struct RefQualifiedInterface {
     void named_function() &;
@@ -1053,7 +1054,6 @@ TEST(ConformsToTest, RejectionMessageNamesTheMember) {
 
   struct Candidate {};
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(
       conformance_rejection_message_contains<RefQualifiedInterface, Candidate>(
           "ref-qualified member function 'named_function'"));
@@ -1072,9 +1072,10 @@ TEST(ConformsToTest, RejectionMessageNamesTheMember) {
   static_assert(
       conformance_rejection_message_contains<CoAwaitInterface, Candidate>(
           "operator co_await"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, RejectionMessageNamesTheOverload) {
   struct Interface {
     Interface& operator=(const FirstOperand&);
@@ -1083,7 +1084,6 @@ TEST(ConformsToTest, RejectionMessageNamesTheOverload) {
 
   struct Candidate {};
 
-#ifdef __cpp_constexpr_exceptions
   // The first rejected overload is the one reported.
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
       "operator '"));
@@ -1093,9 +1093,10 @@ TEST(ConformsToTest, RejectionMessageNamesTheOverload) {
       "FirstOperand"));
   static_assert(!conformance_rejection_message_contains<Interface, Candidate>(
       "SecondOperand"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, RejectedOperatorIsNamedTheSameWayByEveryCheck) {
   // Ref-qualified and an unsupported operator: whichever check fires, the
   // member is named by its display string.
@@ -1105,15 +1106,14 @@ TEST(ConformsToTest, RejectedOperatorIsNamedTheSameWayByEveryCheck) {
 
   struct Candidate {};
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
       "ref-qualified member function '"));
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
       "operator=="));
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
       "FirstOperand"));
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 TEST(ConformsToTest, UnqualifiedInterfaceDoesNotMatchRefQualifiedCandidate) {
   struct Interface {
@@ -1310,6 +1310,7 @@ TEST(ConformsToTest, StaticCandidateConformsToNonConstMember) {
   static_assert(is_protocol_conformant<Interface, Conforming>());
 }
 
+#ifdef __cpp_constexpr_exceptions
 TEST(ConformsToTest, RefQualifiedInterfaceMemberRejectedForStaticCandidate) {
   struct Interface {
     int take() &&;
@@ -1319,10 +1320,9 @@ TEST(ConformsToTest, RefQualifiedInterfaceMemberRejectedForStaticCandidate) {
     static int take();
   };
 
-#ifdef __cpp_constexpr_exceptions
   static_assert(conformance_check_rejects<Interface, Conforming>());
-#endif  // __cpp_constexpr_exceptions
 }
+#endif  // __cpp_constexpr_exceptions
 
 TEST(ConformsToTest, StaticCandidateWithWrongSignatureDoesNotConform) {
   struct Interface {
