@@ -57,6 +57,16 @@ consteval std::meta::info find_vtable_entry() {
                            std::string(name) + "'");
 }
 
+// Asserts that `entry`, a member function entry a call has loaded from the
+// vtable of a protocol, is not null, as the entries of the valueless vtable
+// are. A function of its own so that coverage attributes the branch here and
+// not to every call.
+template <typename Entry>
+constexpr void assert_not_valueless([[maybe_unused]] Entry entry) noexcept {
+  assert(entry != nullptr &&
+         "cannot call member function of valueless protocol");
+}
+
 // Calls the `Vtable` entry for `Member`. `Vtable` is named by the caller, not
 // deduced: an owning vtable that derives from it converts at the call, so the
 // type searched for the entry is the type the entry is spliced into.
@@ -65,12 +75,11 @@ template <std::meta::info Member, typename Vtable, typename ProtocolObject,
 [[gnu::always_inline]] inline decltype(auto) call_through_vtable(
     [[maybe_unused]] ProtocolObject* protocol_object, const Vtable* vtable,
     Object object, Args&&... args) {
-  if constexpr (is_protocol_v<std::remove_cv_t<ProtocolObject>>) {
-    assert(!valueless_after_move(*protocol_object) &&
-           "cannot call member function of valueless protocol");
-  }
   constexpr std::meta::info vtable_entry =
       find_vtable_entry<^^Vtable, Member>();
+  if constexpr (is_protocol_v<std::remove_cv_t<ProtocolObject>>) {
+    assert_not_valueless(vtable->[:vtable_entry:]);
+  }
   return vtable->[:vtable_entry:](object, std::forward<Args>(args)...);
 }
 

@@ -420,8 +420,7 @@ By implementation, for something in return:
 - A valueless `protocol` points to vtables of its own, emitted once for each
   interface, whose entries do nothing. In return copy, move and destroy do
   not test for a valueless `protocol`. An empty `proxy` holds a null pointer,
-  and `proxy` tests for it. The entries depend only on the allocator, and
-  each interface emits them all the same.
+  and `proxy` tests for it.
 
 By implementation, for nothing in return:
 
@@ -440,10 +439,11 @@ By the implementation of `proxy`:
 
 ## With assertions enabled
 
-Without `-DNDEBUG`, a call through a `protocol` first loads the storage kind
-from the vtable and compares it, and a call through a `proxy` tests the table
-pointer it has already loaded. A call through a `proxy_view` has the same
-test. A call through a `protocol_view` has none (#284).
+Without `-DNDEBUG`, a call through a `protocol` tests the entry it has
+loaded, which is null in the vtable of a valueless `protocol`, and a call
+through a `proxy` tests the table pointer it has loaded. A call through a
+`proxy_view` has the same test. A call through a `protocol_view` has none
+(#284).
 
 ## Reproducing
 
