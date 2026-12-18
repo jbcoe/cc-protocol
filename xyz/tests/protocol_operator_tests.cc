@@ -718,6 +718,44 @@ TEST(ReflectionProtocolViewTest, ConversionFunctionsOfOneConstnessAccepted) {
   EXPECT_EQ(from_non_const_view, 2);
 }
 
+#ifdef __cpp_constexpr_exceptions
+TEST(ReflectionProtocolViewTest,
+     LValueConversionFunctionsOfMixedConstnessRejected) {
+  struct Interface {
+    operator int() &;
+    operator long() const&;
+  };
+
+  static_assert(view_wrappers_reject<Interface>());
+}
+#endif  // __cpp_constexpr_exceptions
+
+TEST(ReflectionProtocolViewTest,
+     MixedConstnessCheckIgnoresRValueConversionFunctions) {
+  struct Interface {
+    operator int() const&;
+    operator long() &&;
+  };
+
+  struct Conforming {
+    operator int() const& { return 1; }
+
+    operator long() && { return 2; }
+  };
+
+#ifdef __cpp_constexpr_exceptions
+  static_assert(!view_wrappers_reject<Interface>());
+#endif  // __cpp_constexpr_exceptions
+
+  Conforming c;
+  long from_object = c;
+  EXPECT_EQ(from_object, 1);
+
+  protocol_view<Interface> pv(c);
+  long from_view = pv;
+  EXPECT_EQ(from_view, 1);
+}
+
 TEST(ReflectionProtocolTest, OperatorPlus) {
   struct Interface {
     int operator+(int rhs) const noexcept;
