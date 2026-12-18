@@ -264,15 +264,85 @@ TEST(ReflectionProtocolTest, ConstRValueMemberAcceptsOnlyRValues) {
 }
 
 TEST(ReflectionProtocolTest, ReferenceQualifiedMembersPropagateNoexcept) {
-  struct Interface {
+  struct NoexceptInterface {
     void take() & noexcept;
+    void take() const& noexcept;
+    void take() && noexcept;
+    void take() const&& noexcept;
+    void operator~() & noexcept;
+    void operator~() const& noexcept;
+    void operator~() && noexcept;
+    void operator~() const&& noexcept;
+    operator int() & noexcept;
+    operator int() const& noexcept;
+    operator int() && noexcept;
+    operator int() const&& noexcept;
+  };
+
+  struct PotentiallyThrowingInterface {
+    void take() &;
+    void take() const&;
     void take() &&;
+    void take() const&&;
+    void operator~() &;
+    void operator~() const&;
+    void operator~() &&;
+    void operator~() const&&;
+    operator int() &;
+    operator int() const&;
+    operator int() &&;
+    operator int() const&&;
+  };
+
+  using P = protocol<NoexceptInterface>;
+
+  static_assert(noexcept(std::declval<P&>().take()));
+  static_assert(noexcept(std::declval<const P&>().take()));
+  static_assert(noexcept(std::declval<P&&>().take()));
+  static_assert(noexcept(std::declval<const P&&>().take()));
+  static_assert(noexcept(~std::declval<P&>()));
+  static_assert(noexcept(~std::declval<const P&>()));
+  static_assert(noexcept(~std::declval<P&&>()));
+  static_assert(noexcept(~std::declval<const P&&>()));
+  static_assert(std::is_nothrow_convertible_v<P&, int>);
+  static_assert(std::is_nothrow_convertible_v<const P&, int>);
+  static_assert(std::is_nothrow_convertible_v<P&&, int>);
+  static_assert(std::is_nothrow_convertible_v<const P&&, int>);
+
+  using Q = protocol<PotentiallyThrowingInterface>;
+
+  static_assert(!noexcept(std::declval<Q&>().take()));
+  static_assert(!noexcept(std::declval<const Q&>().take()));
+  static_assert(!noexcept(std::declval<Q&&>().take()));
+  static_assert(!noexcept(std::declval<const Q&&>().take()));
+  static_assert(!noexcept(~std::declval<Q&>()));
+  static_assert(!noexcept(~std::declval<const Q&>()));
+  static_assert(!noexcept(~std::declval<Q&&>()));
+  static_assert(!noexcept(~std::declval<const Q&&>()));
+  static_assert(!std::is_nothrow_convertible_v<Q&, int>);
+  static_assert(!std::is_nothrow_convertible_v<const Q&, int>);
+  static_assert(!std::is_nothrow_convertible_v<Q&&, int>);
+  static_assert(!std::is_nothrow_convertible_v<const Q&&, int>);
+}
+
+TEST(ReflectionProtocolTest, ExplicitConversionReferenceQualifiers) {
+  struct Interface {
+    explicit operator int() &;
+    explicit operator int() const&;
+    explicit operator int() &&;
+    explicit operator int() const&&;
   };
 
   using P = protocol<Interface>;
 
-  static_assert(noexcept(std::declval<P&>().take()));
-  static_assert(!noexcept(std::declval<P>().take()));
+  static_assert(!std::is_convertible_v<P&, int>);
+  static_assert(!std::is_convertible_v<const P&, int>);
+  static_assert(!std::is_convertible_v<P&&, int>);
+  static_assert(!std::is_convertible_v<const P&&, int>);
+  static_assert(std::is_constructible_v<int, P&>);
+  static_assert(std::is_constructible_v<int, const P&>);
+  static_assert(std::is_constructible_v<int, P&&>);
+  static_assert(std::is_constructible_v<int, const P&&>);
 }
 
 TEST(ReflectionProtocolTest, RValueMemberCalledOnObjectInBufferOrOnHeap) {
