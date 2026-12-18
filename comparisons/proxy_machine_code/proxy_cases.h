@@ -45,8 +45,8 @@ using Owner = pro::proxy<Shape>;
 using View = pro::proxy_view<Shape>;
 
 // A `protocol` knows the type it stores whatever the interface. A `proxy`
-// knows it only for a facade that asks, so the cases about the stored type
-// have an owner of their own.
+// knows it only when its facade adds `pro::skills::rtti`, so the cases about
+// the stored type have an owner of their own.
 struct TypedShape : pro::facade_builder             //
                     ::add_facade<Shape>             //
                     ::add_skill<pro::skills::rtti>  //

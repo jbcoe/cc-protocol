@@ -63,9 +63,9 @@ struct Shape : pro::facade_builder   // proxy
 it inside the wrapper. `Polygon` is six `double`s with members defined in
 another translation unit; both libraries allocate it.
 
-A `proxy` knows the type it stores only for a facade that asks, so the cases
-of [The stored type](#the-stored-type) have a facade of their own. Every
-other case, and every size below, is of `Shape`.
+A `proxy` knows the type it stores only when its facade adds
+`pro::skills::rtti`, so the cases of [The stored type](#the-stored-type) have
+a facade of their own. Every other case, and every size below, is of `Shape`.
 
 ```c++
 using TypedOwner = Owner;            // protocol
@@ -284,8 +284,6 @@ move constructor, so a move has to run that constructor through the vtable.
 
 ## The stored type
 
-Neither `protocol_cast` nor `target_type` is in [DRAFT.md](../../DRAFT.md).
-
 ```c++
 const std::type_info& stored_type(const TypedOwner& owner) {
   return target_type(owner);              // proxy: proxy_typeid(*owner)
@@ -340,21 +338,28 @@ add      rsp, 88
 ret
 ```
 
-**Different.** `protocol` compares where the cast is written. The type cast
-to says where the object is stored, and a `Circle` is in the storage itself,
-so a match returns the address the cast was given. For `proxy` a cast is a
-member of the facade like any other, which is what `pro::skills::rtti` adds,
-so it is an indirect call to a function emitted for each stored type. That
-function makes the same comparison and writes the object's address through a
+**Different.** A cast has to find out whether the object is a `Circle`, and
+both libraries do it by comparing the `type_info` of the stored type with
+`typeid(Circle)`. `protocol` makes the comparison in `cast_to_circle` itself:
+it loads the `type_info` from the vtable and compares, with no call through
+the vtable. On a match the object is a `Circle`, which is stored in the
+buffer, so the cast returns the address of the storage. For `proxy` a cast
+is a member of the facade like any other, which is what `pro::skills::rtti`
+adds, so `cast_to_circle` makes an indirect call to a function emitted for
+each stored type. That function is passed `typeid(Circle)`, compares it with
+the `typeid` of its own stored type, and writes the object's address through a
 pointer. One entry serves casts to a reference, to a pointer and to a value,
 so the call passes a description of the cast on the stack.
 
-`protocol` pays for the two functions in every interface: a pointer in each
-of its two vtables, and the `typeinfo` of every stored type. `proxy` pays in
-a facade that asks. The table of `TypedShape` is 72 bytes where that of
-`Shape` is 40: three cast entries, for an lvalue, a const lvalue and an
-rvalue, and the `type_info`. Each stored type has a function for each cast
-entry.
+`target_type` and `protocol_cast` work with every interface, so every
+interface carries what they need: the `typeinfo` of every stored type, and a
+pointer to it in both vtables of that type, the one for owners and the one
+for views. [Object and table sizes](#object-and-table-sizes) says why there
+are two. `proxy` carries the equivalent only for a facade that adds
+`pro::skills::rtti`. The table of `TypedShape` is 72 bytes where that of
+`Shape` is 40: it adds three cast entries, for an lvalue, a const lvalue and
+an rvalue, and a pointer to the `type_info`. Each stored type emits a
+function for each of the three cast entries.
 
 ## Object and table sizes
 
