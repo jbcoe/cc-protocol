@@ -23,6 +23,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 // The `protocol` half of the machine-code comparison in README.md. Every
 // declaration here has a counterpart of the same name in proxy_cases.h.
 
+#include <typeinfo>
+
 #include "shapes.h"
 #include "xyz/protocol.hh"
 
@@ -34,6 +36,11 @@ struct Shape {
 
 using Owner = xyz::protocol<Shape>;
 using View = xyz::protocol_view<Shape>;
+
+// A `protocol` knows the type it stores whatever the interface. A `proxy`
+// knows it only for a facade that asks, so the cases about the stored type
+// have an owner of their own.
+using TypedOwner = Owner;
 
 // README.md states these sizes.
 static_assert(sizeof(Owner) == 4 * sizeof(void*));
@@ -64,6 +71,12 @@ View make_view(Circle& circle);
 Owner copy(const Owner& owner);
 Owner move(Owner&& owner);
 void destroy(Owner& owner);
+
+// The stored type.
+TypedOwner make_typed_circle(double radius);
+TypedOwner make_typed_polygon(const Polygon& polygon);
+Circle* cast_to_circle(TypedOwner& owner);
+const std::type_info& stored_type(const TypedOwner& owner);
 
 }  // namespace cases
 

@@ -607,6 +607,168 @@ cases::destroy(pro::v4::proxy<Shape>&):
   10:   ret
 ```
 
+### `make_typed_circle`
+
+`protocol`:
+
+```asm
+cases::make_typed_circle(double):
+   0:   mov    QWORD PTR [rdi+0x18],0x0
+        4: R_X86_64_32S xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Circle>
+   8:   mov    rax,rdi
+   b:   vmovsd QWORD PTR [rdi],xmm0
+   f:   ret
+```
+
+`proxy`:
+
+```asm
+cases::make_typed_circle(double):
+   0:   mov    QWORD PTR [rdi],0x0
+        3: R_X86_64_32S pro::v4::detail::meta_ptr_indirect_impl<pro::v4::detail::composite_meta<pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>, pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>, pro::v4::detail::reflection_meta<false, pro::v4::detail::proxy_typeid_reflector> > >::storage<pro::v4::detail::inplace_ptr<Circle> >
+   7:   mov    rax,rdi
+   a:   vmovsd QWORD PTR [rdi+0x8],xmm0
+   f:   ret
+```
+
+### `make_typed_polygon`
+
+`protocol`:
+
+```asm
+cases::make_typed_polygon(Polygon const&):
+   0:   push   rbp
+   1:   mov    rbp,rsp
+   4:   push   r12
+   6:   mov    r12,rsi
+   9:   push   rbx
+   a:   mov    rbx,rdi
+   d:   mov    QWORD PTR [rdi+0x18],0x0
+        11: R_X86_64_32S xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>
+  15:   mov    edi,0x30
+  1a:   call   <cases::make_typed_polygon(Polygon const&)+0x1f>
+        1b: R_X86_64_PLT32 operator new(unsigned long)-0x4
+  1f:   vmovdqu ymm0,YMMWORD PTR [r12]
+  25:   vmovdqu YMMWORD PTR [rax],ymm0
+  29:   vmovdqu xmm0,XMMWORD PTR [r12+0x20]
+  30:   mov    QWORD PTR [rbx],rax
+  33:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
+  38:   mov    rax,rbx
+  3b:   vzeroupper
+  3e:   pop    rbx
+  3f:   pop    r12
+  41:   pop    rbp
+  42:   ret
+```
+
+`proxy`:
+
+```asm
+cases::make_typed_polygon(Polygon const&):
+   0:   push   rbp
+   1:   mov    rbp,rsp
+   4:   push   r12
+   6:   mov    r12,rsi
+   9:   push   rbx
+   a:   mov    rbx,rdi
+   d:   mov    edi,0x30
+  12:   call   <cases::make_typed_polygon(Polygon const&)+0x17>
+        13: R_X86_64_PLT32 operator new(unsigned long)-0x4
+  17:   vmovdqu ymm0,YMMWORD PTR [r12]
+  1d:   vmovdqu YMMWORD PTR [rax],ymm0
+  21:   vmovdqu xmm0,XMMWORD PTR [r12+0x20]
+  28:   mov    QWORD PTR [rbx+0x8],rax
+  2c:   mov    QWORD PTR [rbx],0x0
+        2f: R_X86_64_32S pro::v4::detail::meta_ptr_indirect_impl<pro::v4::detail::composite_meta<pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>, pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>, pro::v4::detail::reflection_meta<false, pro::v4::detail::proxy_typeid_reflector> > >::storage<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >
+  33:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
+  38:   mov    rax,rbx
+  3b:   vzeroupper
+  3e:   pop    rbx
+  3f:   pop    r12
+  41:   pop    rbp
+  42:   ret
+```
+
+### `cast_to_circle`
+
+`protocol`:
+
+```asm
+cases::cast_to_circle(xyz::protocol<Shape, std::allocator<std::byte> >&):
+   0:   mov    rax,QWORD PTR [rdi+0x18]
+   4:   mov    rdx,rdi
+   7:   mov    rax,QWORD PTR [rax]
+   a:   mov    rdi,QWORD PTR [rax+0x8]
+   e:   cmp    rdi,0x0
+        11: R_X86_64_32S typeinfo name for Circle
+  15:   je     <cases::cast_to_circle(xyz::protocol<Shape, std::allocator<std::byte> >&)+0x58>
+  17:   cmp    BYTE PTR [rdi],0x2a
+  1a:   je     <cases::cast_to_circle(xyz::protocol<Shape, std::allocator<std::byte> >&)+0x50>
+  1c:   sub    rsp,0x18
+  20:   mov    esi,0x0
+        21: R_X86_64_32 typeinfo name for Circle
+  25:   mov    QWORD PTR [rsp+0x8],rdx
+  2a:   call   <cases::cast_to_circle(xyz::protocol<Shape, std::allocator<std::byte> >&)+0x2f>
+        2b: R_X86_64_PLT32 strcmp-0x4
+  2f:   mov    rdx,QWORD PTR [rsp+0x8]
+  34:   test   eax,eax
+  36:   jne    <cases::cast_to_circle(xyz::protocol<Shape, std::allocator<std::byte> >&)+0x40>
+  38:   mov    rax,rdx
+  3b:   add    rsp,0x18
+  3f:   ret
+  40:   xor    eax,eax
+  42:   add    rsp,0x18
+  46:   ret
+  47:   nop    WORD PTR [rax+rax*1+0x0]
+  50:   xor    eax,eax
+  52:   ret
+  53:   nop    DWORD PTR [rax+rax*1+0x0]
+  58:   mov    rax,rdx
+  5b:   ret
+```
+
+`proxy`:
+
+```asm
+cases::cast_to_circle(pro::v4::proxy<TypedShape>&):
+   0:   sub    rsp,0x38
+   4:   mov    rdx,QWORD PTR [rdi]
+   7:   mov    QWORD PTR [rsp+0x8],0x0
+  10:   lea    rax,[rsp+0x8]
+  15:   sub    rsp,0x20
+  19:   mov    QWORD PTR [rsp+0x30],0x0
+        1e: R_X86_64_32S typeinfo for Circle
+  22:   mov    QWORD PTR [rsp+0x38],0x1
+  2b:   mov    QWORD PTR [rsp+0x40],rax
+  30:   vmovdqa xmm0,XMMWORD PTR [rsp+0x30]
+  36:   mov    QWORD PTR [rsp+0x10],rax
+  3b:   vmovdqu XMMWORD PTR [rsp],xmm0
+  40:   call   QWORD PTR [rdx+0x28]
+  43:   mov    rax,QWORD PTR [rsp+0x28]
+  48:   add    rsp,0x58
+  4c:   ret
+```
+
+### `stored_type`
+
+`protocol`:
+
+```asm
+cases::stored_type(xyz::protocol<Shape, std::allocator<std::byte> > const&):
+   0:   mov    rax,QWORD PTR [rdi+0x18]
+   4:   mov    rax,QWORD PTR [rax]
+   7:   ret
+```
+
+`proxy`:
+
+```asm
+cases::stored_type(pro::v4::proxy<TypedShape> const&):
+   0:   mov    rax,QWORD PTR [rdi]
+   3:   mov    rax,QWORD PTR [rax+0x40]
+   7:   ret
+```
+
 ## Other functions
 
 ### `protocol`
@@ -782,10 +944,42 @@ pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemSides, in
    0:   xor    eax,eax
    2:   ret
 
+pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&):
+   0:   vmovsd xmm0,QWORD PTR [rdi+0x8]
+   5:   mov    QWORD PTR [rsi],0x0
+        8: R_X86_64_32S pro::v4::detail::meta_ptr_indirect_impl<pro::v4::detail::composite_meta<pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>, pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>, pro::v4::detail::reflection_meta<false, pro::v4::detail::proxy_typeid_reflector> > >::storage<pro::v4::detail::inplace_ptr<Circle> >
+   c:   vmovsd QWORD PTR [rsi+0x8],xmm0
+  11:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape>&):
+   0:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&):
+   0:   vmovsd xmm1,QWORD PTR [rdi+0x8]
+   5:   vmulsd xmm0,xmm1,QWORD PTR [rip+0x0]        # <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)+0xd>
+        9: R_X86_64_PC32 .LC0-0x4
+   d:   vmulsd xmm0,xmm0,xmm1
+  11:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, double):
+   0:   vmulsd xmm0,xmm0,QWORD PTR [rdi+0x8]
+   5:   vmovsd QWORD PTR [rdi+0x8],xmm0
+   a:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&):
+   0:   xor    eax,eax
+   2:   ret
+
 pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape>&):
    0:   mov    rdi,QWORD PTR [rdi+0x8]
    4:   mov    esi,0x30
    9:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape>&)+0xe>
+        a: R_X86_64_PLT32 operator delete(void*, unsigned long)-0x4
+
+pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape>&):
+   0:   mov    rdi,QWORD PTR [rdi+0x8]
+   4:   mov    esi,0x30
+   9:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape>&)+0xe>
         a: R_X86_64_PLT32 operator delete(void*, unsigned long)-0x4
 
 pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&):
@@ -793,15 +987,72 @@ pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemSides, in
    4:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&)+0x9>
         5: R_X86_64_PLT32 Polygon::sides() const-0x4
 
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&):
+   0:   mov    rdi,QWORD PTR [rdi+0x8]
+   4:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)+0x9>
+        5: R_X86_64_PLT32 Polygon::sides() const-0x4
+
 pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemScale, void (double)>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape>&, double):
    0:   mov    rdi,QWORD PTR [rdi+0x8]
    4:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemScale, void (double)>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape>&, double)+0x9>
+        5: R_X86_64_PLT32 Polygon::scale(double)-0x4
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, double):
+   0:   mov    rdi,QWORD PTR [rdi+0x8]
+   4:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, double)+0x9>
         5: R_X86_64_PLT32 Polygon::scale(double)-0x4
 
 pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemArea, double () const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&):
    0:   mov    rdi,QWORD PTR [rdi+0x8]
    4:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemArea, double () const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&)+0x9>
         5: R_X86_64_PLT32 Polygon::area() const-0x4
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&):
+   0:   mov    rdi,QWORD PTR [rdi+0x8]
+   4:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)+0x9>
+        5: R_X86_64_PLT32 Polygon::area() const-0x4
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context):
+   0:   push   rbp
+   1:   mov    rbp,rsp
+   4:   push   rbx
+   5:   mov    rbx,rdi
+   8:   sub    rsp,0x8
+   c:   mov    rax,QWORD PTR [rbp+0x10]
+  10:   mov    rsi,QWORD PTR [rax+0x8]
+  14:   cmp    rsi,0x0
+        17: R_X86_64_32S typeinfo name for Polygon
+  1b:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x36>
+  1d:   xor    eax,eax
+  1f:   cmp    BYTE PTR [rsi],0x2a
+  22:   mov    edi,0x0
+        23: R_X86_64_32 typeinfo name for Polygon
+  27:   sete   al
+  2a:   add    rsi,rax
+  2d:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x32>
+        2e: R_X86_64_PLT32 strcmp-0x4
+  32:   test   eax,eax
+  34:   jne    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x3c>
+  36:   cmp    BYTE PTR [rbp+0x18],0x0
+  3a:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x60>
+  3c:   mov    rdi,QWORD PTR [rbx+0x8]
+  40:   mov    esi,0x30
+  45:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x4a>
+        46: R_X86_64_PLT32 operator delete(void*, unsigned long)-0x4
+  4a:   mov    QWORD PTR [rbx],0x0
+  51:   mov    rbx,QWORD PTR [rbp-0x8]
+  55:   leave
+  56:   ret
+  57:   nop    WORD PTR [rax+rax*1+0x0]
+  60:   mov    rdx,QWORD PTR [rbx+0x8]
+  64:   mov    rax,QWORD PTR [rbp+0x20]
+  68:   vmovdqu ymm0,YMMWORD PTR [rdx]
+  6c:   vmovdqu YMMWORD PTR [rax],ymm0
+  70:   vmovdqu xmm0,XMMWORD PTR [rdx+0x20]
+  75:   mov    BYTE PTR [rax+0x30],0x1
+  79:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
+  7e:   vzeroupper
+  81:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x3c>
 
 pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<Shape>&) const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<Shape> const&, pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape> const&, pro::v4::proxy<Shape>&):
    0:   push   rbp
@@ -825,25 +1076,228 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
   3d:   pop    r12
   3f:   pop    rbp
   40:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&):
+   0:   push   rbp
+   1:   mov    rbp,rsp
+   4:   push   r12
+   6:   push   rbx
+   7:   mov    r12,QWORD PTR [rdi+0x8]
+   b:   mov    edi,0x30
+  10:   mov    rbx,rsi
+  13:   call   <pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)+0x18>
+        14: R_X86_64_PLT32 operator new(unsigned long)-0x4
+  18:   vmovdqu ymm0,YMMWORD PTR [r12]
+  1e:   vmovdqu YMMWORD PTR [rax],ymm0
+  22:   vmovdqu xmm0,XMMWORD PTR [r12+0x20]
+  29:   mov    QWORD PTR [rbx+0x8],rax
+  2d:   mov    QWORD PTR [rbx],0x0
+        30: R_X86_64_32S pro::v4::detail::meta_ptr_indirect_impl<pro::v4::detail::composite_meta<pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>, pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>, pro::v4::detail::reflection_meta<false, pro::v4::detail::proxy_typeid_reflector> > >::storage<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >
+  34:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
+  39:   vzeroupper
+  3c:   pop    rbx
+  3d:   pop    r12
+  3f:   pop    rbp
+  40:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context):
+   0:   push   rbx
+   1:   mov    rax,QWORD PTR [rsp+0x10]
+   6:   mov    rbx,rdi
+   9:   mov    rsi,QWORD PTR [rax+0x8]
+   d:   cmp    rsi,0x0
+        10: R_X86_64_32S typeinfo name for Circle
+  14:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x2f>
+  16:   xor    eax,eax
+  18:   cmp    BYTE PTR [rsi],0x2a
+  1b:   mov    edi,0x0
+        1c: R_X86_64_32 typeinfo name for Circle
+  20:   sete   al
+  23:   add    rsi,rax
+  26:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x2b>
+        27: R_X86_64_PLT32 strcmp-0x4
+  2b:   test   eax,eax
+  2d:   jne    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x36>
+  2f:   cmp    BYTE PTR [rsp+0x18],0x0
+  34:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)+0x40>
+  36:   mov    QWORD PTR [rbx],0x0
+  3d:   pop    rbx
+  3e:   ret
+  3f:   nop
+  40:   mov    rax,QWORD PTR [rsp+0x20]
+  45:   vmovsd xmm0,QWORD PTR [rbx+0x8]
+  4a:   mov    BYTE PTR [rax+0x8],0x1
+  4e:   vmovsd QWORD PTR [rax],xmm0
+  52:   mov    QWORD PTR [rbx],0x0
+  59:   pop    rbx
+  5a:   ret
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context):
+   0:   push   rbp
+   1:   lea    rbp,[rdi+0x8]
+   5:   push   rbx
+   6:   mov    rbx,rdi
+   9:   sub    rsp,0x8
+   d:   mov    rax,QWORD PTR [rsp+0x20]
+  12:   mov    rsi,QWORD PTR [rax+0x8]
+  16:   cmp    rsi,0x0
+        19: R_X86_64_32S typeinfo name for Circle
+  1d:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x38>
+  1f:   xor    eax,eax
+  21:   cmp    BYTE PTR [rsi],0x2a
+  24:   mov    edi,0x0
+        25: R_X86_64_32 typeinfo name for Circle
+  29:   sete   al
+  2c:   add    rsi,rax
+  2f:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x34>
+        30: R_X86_64_PLT32 strcmp-0x4
+  34:   test   eax,eax
+  36:   jne    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x47>
+  38:   mov    rax,QWORD PTR [rsp+0x30]
+  3d:   cmp    BYTE PTR [rsp+0x28],0x0
+  42:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x50>
+  44:   mov    QWORD PTR [rax],rbp
+  47:   add    rsp,0x8
+  4b:   pop    rbx
+  4c:   pop    rbp
+  4d:   ret
+  4e:   xchg   ax,ax
+  50:   vmovsd xmm0,QWORD PTR [rbx+0x8]
+  55:   mov    BYTE PTR [rax+0x8],0x1
+  59:   vmovsd QWORD PTR [rax],xmm0
+  5d:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x47>
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context):
+   0:   push   rbp
+   1:   lea    rbp,[rdi+0x8]
+   5:   push   rbx
+   6:   mov    rbx,rdi
+   9:   sub    rsp,0x8
+   d:   mov    rax,QWORD PTR [rsp+0x20]
+  12:   mov    rsi,QWORD PTR [rax+0x8]
+  16:   cmp    rsi,0x0
+        19: R_X86_64_32S typeinfo name for Circle
+  1d:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x38>
+  1f:   xor    eax,eax
+  21:   cmp    BYTE PTR [rsi],0x2a
+  24:   mov    edi,0x0
+        25: R_X86_64_32 typeinfo name for Circle
+  29:   sete   al
+  2c:   add    rsi,rax
+  2f:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x34>
+        30: R_X86_64_PLT32 strcmp-0x4
+  34:   test   eax,eax
+  36:   jne    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x47>
+  38:   mov    rax,QWORD PTR [rsp+0x30]
+  3d:   cmp    BYTE PTR [rsp+0x28],0x0
+  42:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x50>
+  44:   mov    QWORD PTR [rax],rbp
+  47:   add    rsp,0x8
+  4b:   pop    rbx
+  4c:   pop    rbp
+  4d:   ret
+  4e:   xchg   ax,ax
+  50:   vmovsd xmm0,QWORD PTR [rbx+0x8]
+  55:   mov    BYTE PTR [rax+0x8],0x1
+  59:   vmovsd QWORD PTR [rax],xmm0
+  5d:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x47>
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context):
+   0:   push   rbp
+   1:   mov    rbp,rsp
+   4:   push   rbx
+   5:   mov    rbx,rdi
+   8:   sub    rsp,0x8
+   c:   mov    rax,QWORD PTR [rbp+0x10]
+  10:   mov    rsi,QWORD PTR [rax+0x8]
+  14:   cmp    rsi,0x0
+        17: R_X86_64_32S typeinfo name for Polygon
+  1b:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x36>
+  1d:   xor    eax,eax
+  1f:   cmp    BYTE PTR [rsi],0x2a
+  22:   mov    edi,0x0
+        23: R_X86_64_32 typeinfo name for Polygon
+  27:   sete   al
+  2a:   add    rsi,rax
+  2d:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x32>
+        2e: R_X86_64_PLT32 strcmp-0x4
+  32:   test   eax,eax
+  34:   jne    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x47>
+  36:   mov    rdx,QWORD PTR [rbx+0x8]
+  3a:   mov    rax,QWORD PTR [rbp+0x20]
+  3e:   cmp    BYTE PTR [rbp+0x18],0x0
+  42:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x50>
+  44:   mov    QWORD PTR [rax],rdx
+  47:   mov    rbx,QWORD PTR [rbp-0x8]
+  4b:   leave
+  4c:   ret
+  4d:   nop    DWORD PTR [rax]
+  50:   vmovdqu ymm0,YMMWORD PTR [rdx]
+  54:   vmovdqu YMMWORD PTR [rax],ymm0
+  58:   vmovdqu xmm0,XMMWORD PTR [rdx+0x20]
+  5d:   mov    BYTE PTR [rax+0x30],0x1
+  61:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
+  66:   vzeroupper
+  69:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)+0x47>
+
+pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context):
+   0:   push   rbp
+   1:   mov    rbp,rsp
+   4:   push   rbx
+   5:   mov    rbx,rdi
+   8:   sub    rsp,0x8
+   c:   mov    rax,QWORD PTR [rbp+0x10]
+  10:   mov    rsi,QWORD PTR [rax+0x8]
+  14:   cmp    rsi,0x0
+        17: R_X86_64_32S typeinfo name for Polygon
+  1b:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x36>
+  1d:   xor    eax,eax
+  1f:   cmp    BYTE PTR [rsi],0x2a
+  22:   mov    edi,0x0
+        23: R_X86_64_32 typeinfo name for Polygon
+  27:   sete   al
+  2a:   add    rsi,rax
+  2d:   call   <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x32>
+        2e: R_X86_64_PLT32 strcmp-0x4
+  32:   test   eax,eax
+  34:   jne    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x47>
+  36:   mov    rdx,QWORD PTR [rbx+0x8]
+  3a:   mov    rax,QWORD PTR [rbp+0x20]
+  3e:   cmp    BYTE PTR [rbp+0x18],0x0
+  42:   je     <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x50>
+  44:   mov    QWORD PTR [rax],rdx
+  47:   mov    rbx,QWORD PTR [rbp-0x8]
+  4b:   leave
+  4c:   ret
+  4d:   nop    DWORD PTR [rax]
+  50:   vmovdqu ymm0,YMMWORD PTR [rdx]
+  54:   vmovdqu YMMWORD PTR [rax],ymm0
+  58:   vmovdqu xmm0,XMMWORD PTR [rdx+0x20]
+  5d:   mov    BYTE PTR [rax+0x30],0x1
+  61:   vmovdqu XMMWORD PTR [rax+0x20],xmm0
+  66:   vzeroupper
+  69:   jmp    <pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)+0x47>
 ```
 
 ## Sizes
 
 |  | `protocol` | `proxy` |
 | --- | --- | --- |
-| Functions outside `cases` | 24 | 13 |
-| Their code, bytes | 197 | 194 |
-| Data, bytes | 385 | 104 |
+| Functions outside `cases` | 24 | 29 |
+| Their code, bytes | 197 | 977 |
+| Data, bytes | 385 | 297 |
 
 ### `protocol` symbols
 
 | Bytes | Kind | Symbol |
 | --- | --- | --- |
 | 120 | function | `cases::visible_polygon_area(Polygon const&)` |
+| 92 | function | `cases::cast_to_circle(xyz::protocol<Shape, std::allocator<std::byte> >&)` |
 | 80 | data | `xyz::detail::null_owning_vtable<Shape, std::allocator<std::byte> >` |
 | 80 | data | `xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Circle>` |
 | 80 | data | `xyz::detail::owning_vtable_for<Shape, std::allocator<std::byte>, Polygon>` |
 | 67 | function | `cases::make_polygon(Polygon const&)` |
+| 67 | function | `cases::make_typed_polygon(Polygon const&)` |
 | 65 | function | `cases::visible_owner_area(double)` |
 | 64 | function | `cases::guarded_area(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
 | 53 | function | `xyz::detail::make_owning_vtable<Shape, std::allocator<std::byte>, Polygon>()::{lambda(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)#1}::_FUN(std::allocator<std::byte> const&, xyz::detail::small_buffer_storage const&, xyz::detail::small_buffer_storage&)` |
@@ -859,6 +1313,7 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 | 17 | function | `_ZN3xyz6detail10trampolineIPFdPKvENS0_18view_object_accessI6CircleEELDmfnNKS7_4areaEvEEclES3_` |
 | 17 | function | `cases::visible_view_area(Circle&)` |
 | 16 | function | `cases::make_circle(double)` |
+| 16 | function | `cases::make_typed_circle(double)` |
 | 16 | function | `cases::view_reference_area(xyz::protocol_view<Shape> const&)` |
 | 16 | data | `typeinfo for Circle` |
 | 16 | data | `typeinfo for Polygon` |
@@ -873,6 +1328,7 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 | 8 | function | `_ZN3xyz6detail10trampolineIPDoFiPKNS0_20small_buffer_storageEENS0_21storage_object_accessI7PolygonSaISt4byteEEELDmfnNKS8_5sidesEvEEclES4_` |
 | 8 | function | `_ZN3xyz6detail10trampolineIPFdPKNS0_20small_buffer_storageEENS0_21storage_object_accessI7PolygonSaISt4byteEEELDmfnNKS8_4areaEvEEclES4_` |
 | 8 | function | `_ZN3xyz6detail10trampolineIPFvPNS0_20small_buffer_storageEdENS0_21storage_object_accessI7PolygonSaISt4byteEEELDmfnNS7_5scaleEdEEclES3_d` |
+| 8 | function | `cases::stored_type(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
 | 8 | data | `typeinfo name for Circle` |
 | 7 | function | `cases::owner_area(xyz::protocol<Shape, std::allocator<std::byte> > const&)` |
 | 7 | function | `cases::owner_scale(xyz::protocol<Shape, std::allocator<std::byte> >&, double)` |
@@ -896,10 +1352,21 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 
 | Bytes | Kind | Symbol |
 | --- | --- | --- |
+| 131 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)` |
 | 128 | function | `cases::visible_polygon_area(Polygon const&)` |
+| 107 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)` |
+| 107 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)` |
+| 95 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, pro::v4::detail::proxy_cast_context)` |
+| 95 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&, pro::v4::detail::proxy_cast_context)` |
+| 91 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&&, pro::v4::detail::proxy_cast_context)` |
+| 77 | function | `cases::cast_to_circle(pro::v4::proxy<TypedShape>&)` |
+| 72 | data | `pro::v4::detail::meta_ptr_indirect_impl<pro::v4::detail::composite_meta<pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>, pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>, pro::v4::detail::reflection_meta<false, pro::v4::detail::proxy_typeid_reflector> > >::storage<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >` |
+| 72 | data | `pro::v4::detail::meta_ptr_indirect_impl<pro::v4::detail::composite_meta<pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>, pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) const &>, pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, pro::v4::detail::proxy_cast_dispatch, void (pro::v4::detail::proxy_cast_context) &&>, pro::v4::detail::reflection_meta<false, pro::v4::detail::proxy_typeid_reflector> > >::storage<pro::v4::detail::inplace_ptr<Circle> >` |
 | 71 | function | `cases::visible_owner_area(double)` |
 | 67 | function | `cases::make_polygon(Polygon const&)` |
+| 67 | function | `cases::make_typed_polygon(Polygon const&)` |
 | 65 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<Shape>&) const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<Shape> const&, pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape> const&, pro::v4::proxy<Shape>&)` |
+| 65 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)` |
 | 63 | function | `cases::guarded_area(pro::v4::proxy<Shape> const&)` |
 | 56 | function | `cases::copy(pro::v4::proxy<Shape> const&)` |
 | 48 | function | `cases::move(pro::v4::proxy<Shape>&&)` |
@@ -912,21 +1379,36 @@ pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch
 | 21 | function | `cases::guarded_area(pro::v4::proxy<Shape> const&) [clone .cold]` |
 | 21 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> >, MemArea, double () const>::conv_meta<pro::v4::detail::observer_ptr<Circle&, Circle const&, Circle&&, Circle const&&> >(std::in_place_type_t<pro::v4::detail::observer_ptr<Circle&, Circle const&, Circle&&, Circle const&&> >)::{lambda(pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> > const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> > const&)` |
 | 18 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<Shape>&) const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy<Shape> const&, pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape> const&, pro::v4::proxy<Shape>&)` |
+| 18 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::copy_dispatch, void (pro::v4::proxy<TypedShape>&) const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape> const&, pro::v4::proxy<TypedShape>&)` |
 | 18 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemArea, double () const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&)` |
+| 18 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)` |
 | 17 | function | `cases::destroy(pro::v4::proxy<Shape>&)` |
 | 17 | function | `cases::visible_view_area(Circle&)` |
 | 16 | function | `cases::make_circle(double)` |
+| 16 | function | `cases::make_typed_circle(double)` |
+| 16 | data | `typeinfo for Circle` |
+| 16 | data | `typeinfo for Polygon` |
 | 14 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape>&)` |
+| 14 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape>&)` |
 | 13 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> >, MemScale, void (double)>::conv_meta<pro::v4::detail::observer_ptr<Circle&, Circle const&, Circle&&, Circle const&&> >(std::in_place_type_t<pro::v4::detail::observer_ptr<Circle&, Circle const&, Circle&&, Circle const&&> >)::{lambda(pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> >&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> >&, double)` |
 | 11 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemScale, void (double)>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<Shape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape>&, double)` |
+| 11 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, double)` |
 | 9 | function | `cases::make_view(Circle&)` |
 | 9 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemArea, double () const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&)` |
 | 9 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemScale, void (double)>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape>&, double)` |
 | 9 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&)` |
+| 9 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemArea, double () const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)` |
+| 9 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemScale, void (double)>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape>&, double)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape>&, double)` |
+| 9 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >(std::in_place_type_t<pro::v4::detail::allocated_ptr<Polygon, std::allocator<void> > >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)` |
+| 9 | data | `typeinfo name for Polygon` |
+| 8 | function | `cases::stored_type(pro::v4::proxy<TypedShape> const&)` |
+| 8 | data | `typeinfo name for Circle` |
 | 6 | function | `cases::owner_area(pro::v4::proxy<Shape> const&)` |
 | 6 | function | `cases::owner_scale(pro::v4::proxy<Shape>&, double)` |
 | 6 | function | `cases::owner_sides(pro::v4::proxy<Shape> const&)` |
 | 5 | function | `cases::view_reference_area(pro::v4::proxy<pro::v4::observer_facade<Shape> > const&)` |
 | 3 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<Shape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<Shape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<Shape> const&)` |
+| 3 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<TypedShape>, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy_indirect_accessor<TypedShape> const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<TypedShape> const&)` |
 | 3 | function | `pro::v4::detail::conv_meta<pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> >, MemSides, int () noexcept const>::conv_meta<pro::v4::detail::observer_ptr<Circle&, Circle const&, Circle&&, Circle const&&> >(std::in_place_type_t<pro::v4::detail::observer_ptr<Circle&, Circle const&, Circle&&, Circle const&&> >)::{lambda(pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> > const&)#1}::_FUN(pro::v4::proxy_indirect_accessor<pro::v4::observer_facade<Shape> > const&)` |
 | 1 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<Shape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy<Shape>&)#1}::_FUN(pro::v4::proxy<Shape>&)` |
+| 1 | function | `pro::v4::detail::conv_meta<pro::v4::proxy<TypedShape>, pro::v4::detail::destroy_dispatch, void () noexcept>::conv_meta<pro::v4::detail::inplace_ptr<Circle> >(std::in_place_type_t<pro::v4::detail::inplace_ptr<Circle> >)::{lambda(pro::v4::proxy<TypedShape>&)#1}::_FUN(pro::v4::proxy<TypedShape>&)` |

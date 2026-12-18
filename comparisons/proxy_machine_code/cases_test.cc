@@ -31,6 +31,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <typeinfo>
 #include <utility>
 
 namespace {
@@ -107,6 +108,24 @@ TEST(XYZ_PROTOCOL_COMPARISON_TEST_SUITE, Destroy) {
   EXPECT_DOUBLE_EQ(cases::owner_area(*owner), 21.0);
   cases::destroy(*owner);
   allocator.deallocate(owner, 1);
+}
+
+TEST(XYZ_PROTOCOL_COMPARISON_TEST_SUITE, CastToTheStoredType) {
+  TypedOwner circle = cases::make_typed_circle(2.0);
+  Circle* stored = cases::cast_to_circle(circle);
+  ASSERT_NE(stored, nullptr);
+  EXPECT_DOUBLE_EQ(stored->radius, 2.0);
+
+  TypedOwner polygon = cases::make_typed_polygon(kPolygon);
+  EXPECT_EQ(cases::cast_to_circle(polygon), nullptr);
+}
+
+TEST(XYZ_PROTOCOL_COMPARISON_TEST_SUITE, StoredType) {
+  TypedOwner circle = cases::make_typed_circle(2.0);
+  EXPECT_TRUE(cases::stored_type(circle) == typeid(Circle));
+
+  TypedOwner polygon = cases::make_typed_polygon(kPolygon);
+  EXPECT_TRUE(cases::stored_type(polygon) == typeid(Polygon));
 }
 
 // NOLINTEND(google-readability-avoid-underscore-in-googletest-name)
