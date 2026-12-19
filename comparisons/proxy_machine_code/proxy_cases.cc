@@ -20,6 +20,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include "proxy_cases.h"
 
 #include <memory>
+#include <typeinfo>
 #include <utility>
 
 namespace cases {
@@ -78,5 +79,22 @@ Owner copy(const Owner& owner) { return owner; }
 Owner move(Owner&& owner) { return std::move(owner); }
 
 void destroy(Owner& owner) { std::destroy_at(&owner); }
+
+// The stored type.
+TypedOwner make_typed_circle(double radius) {
+  return pro::make_proxy<TypedShape>(Circle{radius});
+}
+
+TypedOwner make_typed_polygon(const Polygon& polygon) {
+  return pro::make_proxy<TypedShape>(polygon);
+}
+
+Circle* cast_to_circle(TypedOwner& owner) {
+  return proxy_cast<Circle>(&*owner);
+}
+
+const std::type_info& stored_type(const TypedOwner& owner) {
+  return proxy_typeid(*owner);
+}
 
 }  // namespace cases

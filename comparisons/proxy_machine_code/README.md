@@ -31,14 +31,16 @@ and the order of a few instructions.
 | Construction                            | Same                   |                           |
 | Copy and destruction                    | Same                   |                           |
 | Move                                    | Different              | Design                    |
-| Object and table sizes                  | Different              | Design and implementation |
+| Cast to the stored type                 | Different              | Implementation            |
+| The stored type                         | Same                   |                           |
+| Object and vtable sizes                 | Different              | Design and implementation |
 
 The two libraries dispatch in the same way: the wrapper holds a pointer to a
-static table of function pointers, one table for each conforming type, and each
-entry is a small function that finds the object and calls the member. Where
-the generated code differs, it is because `proxy` moves by copying bytes,
-because `proxy_view` is a `proxy`, and because `protocol` keeps more in its
-table.
+vtable, a static table of function pointers with one table for each conforming
+type, and each entry is a small function that finds the object and calls the
+member. Where the generated code differs, it is because `proxy` moves by
+copying bytes, because `proxy_view` is a `proxy`, because `proxy` casts with a
+call through its vtable, and because `protocol` keeps more in its vtable.
 
 ## The interface and the types
 
@@ -61,6 +63,20 @@ struct Shape : pro::facade_builder   // proxy
 it inside the wrapper. `Polygon` is six `double`s with members defined in
 another translation unit; both libraries allocate it.
 
+A `proxy` knows the type it stores only when its facade adds
+`pro::skills::rtti`, so the cases of [The stored type](#the-stored-type) have
+a facade of their own. Every other case, and every size below, is of `Shape`.
+
+```c++
+using TypedOwner = Owner;            // protocol
+
+struct TypedShape : pro::facade_builder   // proxy
+    ::add_facade<Shape>
+    ::add_skill<pro::skills::rtti>
+    ::build {};
+using TypedOwner = pro::proxy<TypedShape>;
+```
+
 ## Call through an owner
 
 The concrete type is hidden: the function takes the wrapper by reference.
@@ -75,7 +91,7 @@ mov  rax, QWORD PTR [rdi+24]     ; vtable
 jmp  QWORD PTR [rax+8]           ; entry for area
 
 ; proxy
-mov  rax, QWORD PTR [rdi]        ; table
+mov  rax, QWORD PTR [rdi]        ; vtable
 jmp  QWORD PTR [rax+16]          ; entry for area
 ```
 
@@ -89,7 +105,7 @@ vmulsd  xmm0, xmm0, xmm1
 ret
 
 ; proxy
-vmovsd  xmm1, QWORD PTR [rdi+8]  ; radius, after the table pointer
+vmovsd  xmm1, QWORD PTR [rdi+8]  ; radius, after the vtable pointer
 vmulsd  xmm0, xmm1, QWORD PTR .LC0[rip]
 vmulsd  xmm0, xmm0, xmm1
 ret
@@ -147,7 +163,7 @@ mov  rdi, rdx
 jmp  rax
 
 ; proxy, by reference
-mov  rax, QWORD PTR [rdi]        ; table
+mov  rax, QWORD PTR [rdi]        ; vtable
 jmp  QWORD PTR [rax]             ; the entry loads the object pointer
 ```
 
@@ -173,7 +189,7 @@ double visible_view_area(Circle& circle) {
 ```
 
 **Same.** In both libraries the call is devirtualised and `Circle::area` is
-inlined. Neither owner is removed: each still stores its table pointer and
+inlined. Neither owner is removed: each still stores its vtable pointer and
 calls its destroy entry, now directly. With `Polygon` the call becomes a
 direct `call Polygon::area() const` in both. Both views disappear completely:
 
@@ -192,7 +208,7 @@ double guarded_area(const Owner& owner) { Guard guard; return owner.area(); }
 int guarded_sides(const Owner& owner) { Guard guard; return owner.sides(); }
 ```
 
-**Same.** Both carry `noexcept` into the type of the table entry. The call to
+**Same.** Both carry `noexcept` into the type of the vtable entry. The call to
 `area` gets a landing pad that destroys `guard` and resumes unwinding; the
 call to `sides` gets none. No entry has unwinding code of its own.
 
@@ -206,16 +222,16 @@ vmovsd  QWORD PTR [rdi], xmm0
 ret
 
 ; proxy, make_circle
-mov     QWORD PTR [rdi], OFFSET table for Circle
+mov     QWORD PTR [rdi], OFFSET vtable of Shape for Circle
 mov     rax, rdi
 vmovsd  QWORD PTR [rdi+8], xmm0
 ret
 ```
 
-**Same.** Each stores the table pointer and the radius. Constructing a
+**Same.** Each stores the vtable pointer and the radius. Constructing a
 `Polygon` is `operator new`, the copy, and two stores in both.
 
-Copy is one indirect call through the table in both, and destruction is one
+Copy is one indirect call through the vtable in both, and destruction is one
 indirect tail call. `proxy` tests for an empty `proxy` first. `protocol` does
 not test: a valueless `protocol` points to a vtable whose entries have
 nothing to copy or destroy.
@@ -266,14 +282,95 @@ and `make_proxy` allocates any type that cannot. A move needs no call.
 `protocol` stores in its buffer any type that fits and has a non-throwing
 move constructor, so a move has to run that constructor through the vtable.
 
-## Object and table sizes
+## The stored type
+
+```c++
+const std::type_info& stored_type(const TypedOwner& owner) {
+  return target_type(owner);              // proxy: proxy_typeid(*owner)
+}
+Circle* cast_to_circle(TypedOwner& owner) {
+  return protocol_cast<Circle>(&owner);   // proxy: proxy_cast<Circle>(&*owner)
+}
+```
+
+```asm
+; protocol, stored_type
+mov  rax, QWORD PTR [rdi+24]     ; vtable
+mov  rax, QWORD PTR [rax]        ; type_info of the stored type
+ret
+
+; proxy, stored_type
+mov  rax, QWORD PTR [rdi]        ; vtable
+mov  rax, QWORD PTR [rax+64]     ; type_info of the stored type
+ret
+```
+
+**Same.** Each vtable holds a pointer to the `type_info`.
+
+```asm
+; protocol, cast_to_circle
+mov  rax, QWORD PTR [rdi+24]     ; vtable
+mov  rdx, rdi
+mov  rax, QWORD PTR [rax]        ; type_info of the stored type
+mov  rdi, QWORD PTR [rax+8]      ; its name
+cmp  rdi, OFFSET typeinfo name for Circle
+je   .same
+...                              ; otherwise compare the names with strcmp
+.same:
+mov  rax, rdx                    ; the storage, which holds the Circle
+ret
+
+; proxy, cast_to_circle
+sub      rsp, 56
+mov      rdx, QWORD PTR [rdi]              ; vtable
+mov      QWORD PTR [rsp+8], 0              ; the result
+lea      rax, [rsp+8]
+sub      rsp, 32
+mov      QWORD PTR [rsp+48], OFFSET typeinfo for Circle
+mov      QWORD PTR [rsp+56], 1             ; by address, and not to const
+mov      QWORD PTR [rsp+64], rax
+vmovdqa  xmm0, XMMWORD PTR [rsp+48]
+mov      QWORD PTR [rsp+16], rax
+vmovdqu  XMMWORD PTR [rsp], xmm0           ; pass what the cast asks for
+call     QWORD PTR [rdx+40]                ; cast entry for the stored type
+mov      rax, QWORD PTR [rsp+40]
+add      rsp, 88
+ret
+```
+
+**Different.** A cast has to find out whether the object is a `Circle`, and
+both libraries do it by comparing the `type_info` of the stored type with
+`typeid(Circle)`. `protocol` makes the comparison in `cast_to_circle` itself:
+it loads the `type_info` from the vtable and compares, with no call through
+the vtable. On a match the object is a `Circle`, which is stored in the
+buffer, so the cast returns the address of the storage. For `proxy` a cast
+is a member of the facade like any other, which is what `pro::skills::rtti`
+adds, so `cast_to_circle` makes an indirect call to a function emitted for
+each stored type. That function is passed `typeid(Circle)`, compares it with
+the `typeid` of its own stored type, and writes the object's address through a
+pointer. One entry serves casts to a reference, to a pointer and to a value,
+so the call passes a description of the cast on the stack.
+
+`target_type` and `protocol_cast` work with every interface, so `protocol`
+emits what they need for every type it stores: the `type_info` of the type,
+and a pointer to that `type_info` in each of the type's two vtables. A stored
+type has one vtable that a `protocol` points to and one that a
+`protocol_view` points to, for the reason given in
+[Object and vtable sizes](#object-and-vtable-sizes). `proxy` emits the
+equivalent only for a facade that adds `pro::skills::rtti`. For a stored
+type, the vtable of `TypedShape` is 72 bytes where the vtable of `Shape` is
+40: it adds three cast entries, for an lvalue, a const lvalue and an rvalue,
+and a pointer to the `type_info`. Each stored type emits a function for each
+of the three cast entries.
+
+## Object and vtable sizes
 
 |                                   | `protocol` | `proxy` |
 | --------------------------------- | ---------- | ------- |
 | `sizeof` owner                    | 32         | 24      |
 | `sizeof` view                     | 16         | 16      |
-| Table for a stored type, bytes    | 80 + 32    | 40      |
-| Table for a viewed type, bytes    | 32         | 24      |
+| Vtable for a stored type, bytes   | 80 + 32    | 40      |
+| Vtable for a viewed type, bytes   | 32         | 24      |
 | Functions for a stored type       | 10         | 5       |
 | Functions for a viewed type       | 3          | 3       |
 | Code for `Circle`, bytes          | 79         | 88      |
@@ -283,10 +380,14 @@ move constructor, so a move has to run that constructor through the vtable.
 alternative would cost. #537 tracks the ones that are choices of this
 implementation.
 
+The sizes above are of `Shape`. The totals under "Sizes" in
+[machine_code.md](machine_code.md) count everything each library emits, which
+for `proxy` includes the vtables and functions of `TypedShape`.
+
 By design:
 
-- A facade states what a `proxy` supports, and its table holds nothing else.
-  `Shape` asks for copy, so the table has five entries: copy, destroy and the
+- A facade states what a `proxy` supports, and its vtable holds nothing else.
+  `Shape` asks for copy, so the vtable has five entries: copy, destroy and the
   three members. A facade has to ask for run-time type information, and can
   ask for a buffer of another size than two pointers. `protocol` has nowhere
   to state any of this.
@@ -342,7 +443,7 @@ By implementation, for nothing in return:
 
 By the implementation of `proxy`:
 
-- `proxy` holds a table of one or two entries inside the `proxy` instead of
+- `proxy` holds a vtable of one or two entries inside the `proxy` instead of
   pointing to it, which saves a load on each call. `Shape` has too many
   entries for that.
 
@@ -350,7 +451,7 @@ By the implementation of `proxy`:
 
 Without `-DNDEBUG`, a call through a `protocol` tests the entry it has
 loaded, which is null in the vtable of a valueless `protocol`, and a call
-through a `proxy` tests the table pointer it has loaded. A call through a
+through a `proxy` tests the vtable pointer it has loaded. A call through a
 `proxy_view` has the same test. A call through a `protocol_view` has none
 (#284).
 
