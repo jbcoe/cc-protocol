@@ -23,7 +23,7 @@ namespace {
 // ---------------------------------------------------------------------------
 
 // Returns `true` if checking conformance of `Candidate` against `Interface`
-// throws during constant evaluation, as it does for a ref-qualified
+// throws during constant evaluation, as it does for an explicit-object
 // interface member function. Observing the rejection means catching the
 // exception at constant evaluation time (P3068 constexpr exceptions), which
 // GCC trunk implements but the clang-p2996 fork used for clang-tidy does
@@ -206,39 +206,6 @@ TEST(ConformsToTest, NonNoexceptInterfaceAcceptsNoexceptCandidate) {
   };
 
   static_assert(is_protocol_conformant<Interface, NoexceptCandidate>());
-}
-
-TEST(ConformsToTest, RefQualifiedInterfaceMembersAreRejected) {
-  struct LvalueRefInterface {
-    void f() &;
-  };
-
-  struct RvalueRefInterface {
-    void f() &&;
-  };
-
-  struct MatchingLvalueRefCandidate {
-    void f() &;
-  };
-
-  struct MatchingRvalueRefCandidate {
-    void f() &&;
-  };
-
-  struct UnqualifiedCandidate {
-    void f();
-  };
-
-#ifdef __cpp_constexpr_exceptions
-  static_assert(conformance_check_rejects<LvalueRefInterface,
-                                          MatchingLvalueRefCandidate>());
-  static_assert(
-      conformance_check_rejects<LvalueRefInterface, UnqualifiedCandidate>());
-  static_assert(conformance_check_rejects<RvalueRefInterface,
-                                          MatchingRvalueRefCandidate>());
-  static_assert(
-      conformance_check_rejects<RvalueRefInterface, UnqualifiedCandidate>());
-#endif  // __cpp_constexpr_exceptions
 }
 
 TEST(ConformsToTest, UnsupportedOperatorsAreRejected) {
@@ -1032,10 +999,6 @@ TEST(ConformsToTest, InternalNamesOfProtocolArePrefixed) {
 }
 
 TEST(ConformsToTest, RejectionMessageNamesTheMember) {
-  struct RefQualifiedInterface {
-    void named_function() &;
-  };
-
   struct ExplicitObjectInterface {
     void named_function(this ExplicitObjectInterface&);
   };
@@ -1054,9 +1017,6 @@ TEST(ConformsToTest, RejectionMessageNamesTheMember) {
   struct Candidate {};
 
 #ifdef __cpp_constexpr_exceptions
-  static_assert(
-      conformance_rejection_message_contains<RefQualifiedInterface, Candidate>(
-          "ref-qualified member function 'named_function'"));
   static_assert(conformance_rejection_message_contains<ExplicitObjectInterface,
                                                        Candidate>(
       "explicit-object member function 'named_function'"));
@@ -1097,22 +1057,188 @@ TEST(ConformsToTest, RejectionMessageNamesTheOverload) {
 }
 
 TEST(ConformsToTest, RejectedOperatorIsNamedTheSameWayByEveryCheck) {
-  // Ref-qualified and an unsupported operator: whichever check fires, the
-  // member is named by its display string.
   struct Interface {
-    bool operator==(const FirstOperand&) const&;
+    bool operator==(this const Interface&, const FirstOperand&);
   };
 
   struct Candidate {};
 
 #ifdef __cpp_constexpr_exceptions
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
-      "ref-qualified member function '"));
+      "explicit-object member function '"));
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
       "operator=="));
   static_assert(conformance_rejection_message_contains<Interface, Candidate>(
       "FirstOperand"));
 #endif  // __cpp_constexpr_exceptions
+}
+
+TEST(ConformsToTest, RefQualifiedInterfaceMembersConform) {
+  struct LvalueRefInterface {
+    void f() &;
+  };
+
+  struct ConstLvalueRefInterface {
+    void f() const&;
+  };
+
+  struct RvalueRefInterface {
+    void f() &&;
+  };
+
+  struct ConstRvalueRefInterface {
+    void f() const&&;
+  };
+
+  struct LvalueCandidate {
+    void f() &;
+  };
+
+  struct ConstLvalueCandidate {
+    void f() const&;
+  };
+
+  struct RvalueCandidate {
+    void f() &&;
+  };
+
+  struct ConstRvalueCandidate {
+    void f() const&&;
+  };
+
+  struct UnqualifiedCandidate {
+    void f();
+  };
+
+  static_assert(is_protocol_conformant<LvalueRefInterface, LvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<LvalueRefInterface, ConstLvalueCandidate>());
+  static_assert(!is_protocol_conformant<LvalueRefInterface, RvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<LvalueRefInterface, UnqualifiedCandidate>());
+
+  static_assert(
+      is_protocol_conformant<ConstLvalueRefInterface, ConstLvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<ConstLvalueRefInterface, LvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<ConstLvalueRefInterface, ConstRvalueCandidate>());
+
+  static_assert(is_protocol_conformant<RvalueRefInterface, RvalueCandidate>());
+  static_assert(!is_protocol_conformant<RvalueRefInterface, LvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<RvalueRefInterface, ConstRvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<RvalueRefInterface, UnqualifiedCandidate>());
+
+  static_assert(
+      is_protocol_conformant<ConstRvalueRefInterface, ConstRvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<ConstRvalueRefInterface, RvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<ConstRvalueRefInterface, ConstLvalueCandidate>());
+}
+
+TEST(ConformsToTest, StaticCandidateConformsToRefQualifiedInterfaceMember) {
+  struct Interface {
+    int take() &&;
+  };
+
+  struct Conforming {
+    static int take();
+  };
+
+  static_assert(is_protocol_conformant<Interface, Conforming>());
+}
+
+TEST(ConformsToTest, ExplicitObjectCandidateRefQualificationConformance) {
+  struct UnqualifiedInterface {
+    int f();
+  };
+
+  struct LvalueInterface {
+    int f() &;
+  };
+
+  struct ConstLvalueInterface {
+    int f() const&;
+  };
+
+  struct RvalueInterface {
+    int f() &&;
+  };
+
+  struct ConstRvalueInterface {
+    int f() const&&;
+  };
+
+  struct LvalueCandidate {
+    int f(this LvalueCandidate&) { return 1; }
+  };
+
+  struct ConstLvalueCandidate {
+    int f(this const ConstLvalueCandidate&) { return 2; }
+  };
+
+  struct RvalueCandidate {
+    int f(this RvalueCandidate&&) { return 3; }
+  };
+
+  struct ConstRvalueCandidate {
+    int f(this const ConstRvalueCandidate&&) { return 4; }
+  };
+
+  static_assert(
+      is_protocol_conformant<UnqualifiedInterface, LvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<UnqualifiedInterface, RvalueCandidate>());
+
+  static_assert(is_protocol_conformant<LvalueInterface, LvalueCandidate>());
+  static_assert(!is_protocol_conformant<LvalueInterface, RvalueCandidate>());
+
+  static_assert(
+      is_protocol_conformant<ConstLvalueInterface, ConstLvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<ConstLvalueInterface, ConstRvalueCandidate>());
+
+  static_assert(is_protocol_conformant<RvalueInterface, RvalueCandidate>());
+  static_assert(!is_protocol_conformant<RvalueInterface, LvalueCandidate>());
+
+  static_assert(
+      is_protocol_conformant<ConstRvalueInterface, ConstRvalueCandidate>());
+  static_assert(
+      !is_protocol_conformant<ConstRvalueInterface, ConstLvalueCandidate>());
+}
+
+TEST(ConformsToTest, MemberQualifiersOfMatchesAllQualifiers) {
+  struct Qualifiers {
+    void unqualified();
+    void const_qualified() const;
+    void lvalue_qualified() &;
+    void const_lvalue_qualified() const&;
+    void rvalue_qualified() &&;
+    void const_rvalue_qualified() const&&;
+  };
+
+  using xyz::detail::member_qualifiers;
+
+  static_assert(xyz::detail::member_qualifiers_of(^^Qualifiers::unqualified) ==
+                member_qualifiers::unqualified);
+  static_assert(
+      xyz::detail::member_qualifiers_of(^^Qualifiers::const_qualified) ==
+      member_qualifiers::const_qualified);
+  static_assert(
+      xyz::detail::member_qualifiers_of(^^Qualifiers::lvalue_qualified) ==
+      member_qualifiers::lvalue_qualified);
+  static_assert(
+      xyz::detail::member_qualifiers_of(^^Qualifiers::const_lvalue_qualified) ==
+      member_qualifiers::const_lvalue_qualified);
+  static_assert(
+      xyz::detail::member_qualifiers_of(^^Qualifiers::rvalue_qualified) ==
+      member_qualifiers::rvalue_qualified);
+  static_assert(
+      xyz::detail::member_qualifiers_of(^^Qualifiers::const_rvalue_qualified) ==
+      member_qualifiers::const_rvalue_qualified);
 }
 
 TEST(ConformsToTest, UnqualifiedInterfaceDoesNotMatchRefQualifiedCandidate) {
@@ -1308,20 +1434,6 @@ TEST(ConformsToTest, StaticCandidateConformsToNonConstMember) {
   };
 
   static_assert(is_protocol_conformant<Interface, Conforming>());
-}
-
-TEST(ConformsToTest, RefQualifiedInterfaceMemberRejectedForStaticCandidate) {
-  struct Interface {
-    int take() &&;
-  };
-
-  struct Conforming {
-    static int take();
-  };
-
-#ifdef __cpp_constexpr_exceptions
-  static_assert(conformance_check_rejects<Interface, Conforming>());
-#endif  // __cpp_constexpr_exceptions
 }
 
 TEST(ConformsToTest, StaticCandidateWithWrongSignatureDoesNotConform) {

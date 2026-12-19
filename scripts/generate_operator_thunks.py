@@ -230,6 +230,42 @@ struct xyz_protocol_operator_thunk<
         protocol_object->xyz_protocol_erased_object(){forwarded_arguments});
   }}
 
+  R operator{symbol}({parameter_list}) & noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::lvalue_qualified)
+  {{
+    auto* protocol_object = static_cast<ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(){forwarded_arguments});
+  }}
+
+  R operator{symbol}({parameter_list}) const& noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::const_lvalue_qualified)
+  {{
+    const auto* protocol_object = static_cast<const ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(){forwarded_arguments});
+  }}
+
+  R operator{symbol}({parameter_list}) && noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::rvalue_qualified)
+  {{
+    auto* protocol_object = static_cast<ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(){forwarded_arguments});
+  }}
+
+  R operator{symbol}({parameter_list}) const&& noexcept(IsNoexcept)
+    requires(MemberQualifiers == member_qualifiers::const_rvalue_qualified)
+  {{
+    const auto* protocol_object = static_cast<const ProtocolType*>(this);
+    return call_through_vtable<Member, Vtable>(
+        protocol_object, protocol_object->xyz_protocol_vtable_,
+        protocol_object->xyz_protocol_erased_object(){forwarded_arguments});
+  }}
+
  protected:
   xyz_protocol_operator_thunk() = default;
   ~xyz_protocol_operator_thunk() = default;
