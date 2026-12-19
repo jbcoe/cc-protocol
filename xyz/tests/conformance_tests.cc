@@ -1181,7 +1181,12 @@ TEST(ConformsToTest, ExplicitObjectCandidateRefQualificationConformance) {
   };
 
   struct RvalueCandidate {
-    int f(this RvalueCandidate&&) { return 3; }
+    // NOLINTBEGIN(cppcoreguidelines-rvalue-reference-param-not-moved): the
+    // test needs a `&&` object parameter, not a move.
+    int f(this RvalueCandidate&&) {
+      // NOLINTEND(cppcoreguidelines-rvalue-reference-param-not-moved)
+      return 3;
+    }
   };
 
   struct ConstRvalueCandidate {

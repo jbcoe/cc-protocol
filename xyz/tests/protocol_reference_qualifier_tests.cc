@@ -19,6 +19,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================*/
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <type_traits>
 #include <utility>
 
@@ -28,14 +29,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 namespace xyz::tests {
 namespace {
 
-enum class ReferenceQualifier {
+enum class ReferenceQualifier : std::uint8_t {
   LValue,
   ConstLValue,
   RValue,
   ConstRValue,
 };
 
-TEST(ReflectionProtocolTest, ReferenceQualifiers_LValueAndRValue) {
+TEST(ReflectionProtocolTest, MemberFunctionReferenceQualifiers) {
   struct Interface {
     ReferenceQualifier fn() &;
     ReferenceQualifier fn() const&;
@@ -57,10 +58,13 @@ TEST(ReflectionProtocolTest, ReferenceQualifiers_LValueAndRValue) {
   EXPECT_EQ(p.fn(), ReferenceQualifier::LValue);
   EXPECT_EQ(std::as_const(p).fn(), ReferenceQualifier::ConstLValue);
   EXPECT_EQ(std::move(p).fn(), ReferenceQualifier::RValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // calls the `const&&` overload.
   EXPECT_EQ(std::move(std::as_const(p)).fn(), ReferenceQualifier::ConstRValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
-TEST(ReflectionProtocolTest, OperatorReferenceQualifiers_CallOperator) {
+TEST(ReflectionProtocolTest, CallOperatorReferenceQualifiers) {
   struct Interface {
     ReferenceQualifier operator()() &;
     ReferenceQualifier operator()() const&;
@@ -86,10 +90,13 @@ TEST(ReflectionProtocolTest, OperatorReferenceQualifiers_CallOperator) {
   EXPECT_EQ(p(), ReferenceQualifier::LValue);
   EXPECT_EQ(std::as_const(p)(), ReferenceQualifier::ConstLValue);
   EXPECT_EQ(std::move(p)(), ReferenceQualifier::RValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // calls the `const&&` overload.
   EXPECT_EQ(std::move(std::as_const(p))(), ReferenceQualifier::ConstRValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
-TEST(ReflectionProtocolTest, OperatorReferenceQualifiers_UnaryAndBinary) {
+TEST(ReflectionProtocolTest, UnaryAndBinaryOperatorReferenceQualifiers) {
   struct Interface {
     ReferenceQualifier operator~() &;
     ReferenceQualifier operator~() const&;
@@ -132,12 +139,18 @@ TEST(ReflectionProtocolTest, OperatorReferenceQualifiers_UnaryAndBinary) {
   EXPECT_EQ(~p, ReferenceQualifier::LValue);
   EXPECT_EQ(~std::as_const(p), ReferenceQualifier::ConstLValue);
   EXPECT_EQ(~std::move(p), ReferenceQualifier::RValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // calls the `const&&` overload.
   EXPECT_EQ(~std::move(std::as_const(p)), ReferenceQualifier::ConstRValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 
   EXPECT_EQ(p + 1, ReferenceQualifier::LValue);
   EXPECT_EQ(std::as_const(p) + 1, ReferenceQualifier::ConstLValue);
   EXPECT_EQ(std::move(p) + 1, ReferenceQualifier::RValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // calls the `const&&` overload.
   EXPECT_EQ(std::move(std::as_const(p)) + 1, ReferenceQualifier::ConstRValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
 TEST(ReflectionProtocolTest, ConversionReferenceQualifiers) {
@@ -168,8 +181,11 @@ TEST(ReflectionProtocolTest, ConversionReferenceQualifiers) {
             ReferenceQualifier::ConstLValue);
   EXPECT_EQ(static_cast<ReferenceQualifier>(std::move(p)),
             ReferenceQualifier::RValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // calls the `const&&` overload.
   EXPECT_EQ(static_cast<ReferenceQualifier>(std::move(std::as_const(p))),
             ReferenceQualifier::ConstRValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
 template <typename P>
@@ -391,7 +407,10 @@ TEST(ReflectionProtocolTest, ExplicitObjectCandidateForEachReferenceQualifier) {
       return ReferenceQualifier::ConstLValue;
     }
 
+    // NOLINTBEGIN(cppcoreguidelines-rvalue-reference-param-not-moved): the
+    // test needs a `&&` object parameter, not a move.
     ReferenceQualifier fn(this Conforming&&) {
+      // NOLINTEND(cppcoreguidelines-rvalue-reference-param-not-moved)
       return ReferenceQualifier::RValue;
     }
 
@@ -404,7 +423,10 @@ TEST(ReflectionProtocolTest, ExplicitObjectCandidateForEachReferenceQualifier) {
   EXPECT_EQ(p.fn(), ReferenceQualifier::LValue);
   EXPECT_EQ(std::as_const(p).fn(), ReferenceQualifier::ConstLValue);
   EXPECT_EQ(std::move(p).fn(), ReferenceQualifier::RValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // calls the `const&&` overload.
   EXPECT_EQ(std::move(std::as_const(p)).fn(), ReferenceQualifier::ConstRValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
 TEST(ReflectionProtocolTest, StaticCandidateForRValueMember) {
@@ -436,11 +458,14 @@ TEST(ReflectionProtocolViewTest, ViewDispatchesToLValueMember) {
   protocol_view<Interface> view(c);
   EXPECT_EQ(view.fn(), ReferenceQualifier::LValue);
   EXPECT_EQ(std::as_const(view).fn(), ReferenceQualifier::LValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // shows that a view rvalue calls the lvalue member.
   EXPECT_EQ(std::move(view).fn(), ReferenceQualifier::LValue);
 
   protocol<Interface> p(c);
   protocol_view<Interface> view_of_protocol(p);
   EXPECT_EQ(std::move(view_of_protocol).fn(), ReferenceQualifier::LValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
 TEST(ReflectionProtocolViewTest, ConstViewDispatchesToConstLValueMember) {
@@ -465,7 +490,10 @@ TEST(ReflectionProtocolViewTest, ConstViewDispatchesToConstLValueMember) {
   protocol_view<const Interface> view(c);
   EXPECT_EQ(view.fn(), ReferenceQualifier::ConstLValue);
   EXPECT_EQ(std::as_const(view).fn(), ReferenceQualifier::ConstLValue);
+  // NOLINTBEGIN(performance-move-const-arg,hicpp-move-const-arg): the test
+  // shows that a view rvalue calls the lvalue member.
   EXPECT_EQ(std::move(view).fn(), ReferenceQualifier::ConstLValue);
+  // NOLINTEND(performance-move-const-arg,hicpp-move-const-arg)
 }
 
 TEST(ReflectionProtocolViewTest, ViewDoesNotExposeRValueMembers) {
